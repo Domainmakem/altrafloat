@@ -1,4 +1,8 @@
+
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 /// The delivery state used by the chat UI for outgoing messages.
@@ -81,11 +85,17 @@ class ChatPage<T, C> {
   final bool hasMore;
 }
 
-/// Firestore-backed chat for request conversations.
+/// Firestore-backed continuous chat for one Agent–Liquidity Officer pair.
 ///
-/// Conversations are keyed by request ID and messages are stored under
-/// `conversations/{requestId}/messages`. Firestore rules remain the authority
-/// for participant authorization and constrain message and receipt fields.
+/// Conversation documents are stored at:
+/// conversations/{pairConversationId}
+///
+/// Messages are stored at:
+/// conversations/{pairConversationId}/messages
+///
+/// The ID is deterministic and independent of request ID or date.
+/// Firebase Functions must create the conversation document after acceptance.
+/// The mobile client never creates or overwrites a conversation document.
 class ChatService {
   ChatService({
     FirebaseFirestore? firestore,
@@ -94,7 +104,11 @@ class ChatService {
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
        _auth = auth ?? FirebaseAuth.instance {
     if (pageSize < 1 || pageSize > 100) {
-      throw ArgumentError.value(pageSize, 'pageSize', 'Must be between 1 and 100.');
+      throw ArgumentError.value(
+        pageSize,
+        'pageSize',
+        'Must be between 1 and 100.',
+      );
     }
   }
 
@@ -104,17 +118,42 @@ class ChatService {
   final FirebaseAuth _auth;
   final int pageSize;
 
-  CollectionReference<Map<String, dynamic>> _messages(String requestId) =>
+  CollectionReference<Map<String, dynamic>> _messages(
+    String conversationId,
+  ) =>
       _firestore
           .collection('conversations')
-          .doc(requestId)
+          .doc(conversationId)
           .collection('messages');
 
-  /// Creates the immutable conversation record for an accepted request.
-  /// Either participant may make the record; Firestore rules validate the
-  /// request status, participant roles, and authorization.
-  Future<void> ensureConversation(String requestId) async {
+  /// Generates the permanent conversation ID.
+  ///
+  /// The role order is fixed: Agent UID first, Liquidity Officer UID second.
+  /// Both clients and Firebase Functions must use this exact format.
+  static String conversationIdForPair({
+    required String agentUid,
+    required String loUid,
+  }) {
+    if (agentUid.trim().isEmpty ||
+        loUid.trim().isEmpty ||
+        agentUid == loUid) {
+      throw const ChatServiceException(
+        ChatServiceFailure.invalidArgument,
+        'Valid, different Agent and Liquidity Officer UIDs are required.',
+      );
+    }
+
+    final source = 'altrafloat_pair_v1|$agentUid|$loUid';
+    return sha256.convert(utf8.encode(source)).toString();
+  }
+
+  /// Resolves an accepted request to its permanent pair conversation ID.
+  ///
+  /// This method does not create the conversation. The trusted acceptance
+  /// Function must create it. The returned ID must be passed to ChatPage.
+  Future<String> ensureConversation(String requestId) async {
     final uid = _requireUser();
+
     if (requestId.trim().isEmpty) {
       throw const ChatServiceException(
         ChatServiceFailure.invalidArgument,
@@ -123,9 +162,13 @@ class ChatService {
     }
 
     try {
-      final requestRef = _firestore.collection('requests').doc(requestId);
-      final requestSnapshot = await requestRef.get();
+      final requestSnapshot = await _firestore
+          .collection('requests')
+          .doc(requestId)
+          .get();
+
       final request = requestSnapshot.data();
+
       if (!requestSnapshot.exists || request == null) {
         throw const ChatServiceException(
           ChatServiceFailure.notFound,
@@ -135,13 +178,16 @@ class ChatService {
 
       final agentUid = request['agentUid'];
       final loUid = request['loUid'];
-      if (agentUid is! String || loUid is! String ||
+
+      if (agentUid is! String ||
+          loUid is! String ||
           (uid != agentUid && uid != loUid)) {
         throw const ChatServiceException(
           ChatServiceFailure.unauthorized,
           'The signed-in user is not a participant in this request.',
         );
       }
+
       if (request['status'] != 'accepted') {
         throw const ChatServiceException(
           ChatServiceFailure.failedPrecondition,
@@ -149,41 +195,97 @@ class ChatService {
         );
       }
 
-      final conversationRef = _firestore
-          .collection('conversations')
-          .doc(requestId);
-      final existing = await conversationRef.get();
-      if (existing.exists) {
-        _validateConversation(existing.data(), requestId, agentUid, loUid);
-        return;
-      }
+      final conversationId = conversationIdForPair(
+        agentUid: agentUid,
+        loUid: loUid,
+      );
 
-      try {
-        await conversationRef.set({
-          'requestId': requestId,
-          'agentUid': agentUid,
-          'loUid': loUid,
-          'participantUids': [agentUid, loUid],
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      } on FirebaseException {
-        // A concurrent participant may have created it. Accept only the
-        // exact expected participant mapping; never overwrite a conversation.
-        final createdByOther = await conversationRef.get();
-        if (!createdByOther.exists) rethrow;
-        _validateConversation(
-          createdByOther.data(),
-          requestId,
-          agentUid,
-          loUid,
+      final conversation = await _firestore
+          .collection('conversations')
+          .doc(conversationId)
+          .get();
+
+      if (!conversation.exists) {
+        throw const ChatServiceException(
+          ChatServiceFailure.failedPrecondition,
+          'The permanent chat is still being prepared. Please try again shortly.',
         );
       }
+
+      _validatePairConversation(
+        conversation.data(),
+        agentUid,
+        loUid,
+      );
+
+      return conversationId;
     } on ChatServiceException {
       rethrow;
     } on FirebaseException catch (error) {
       throw _convertFirebaseError(error);
     } catch (error) {
-      throw ChatServiceException(ChatServiceFailure.unknown, error.toString());
+      throw ChatServiceException(
+        ChatServiceFailure.unknown,
+        error.toString(),
+      );
+    }
+  }
+
+  /// Accepts either a request ID (temporary compatibility with current
+  /// screens) or a permanent conversation ID (the intended final usage).
+  ///
+  /// In both cases, all message operations use the permanent pair ID.
+  Future<String> _resolveConversationId(String idOrRequestId) async {
+    final uid = _requireUser();
+
+    if (idOrRequestId.trim().isEmpty) {
+      throw const ChatServiceException(
+        ChatServiceFailure.invalidArgument,
+        'A request or conversation ID is required.',
+      );
+    }
+
+    try {
+      final conversationRef = _firestore
+          .collection('conversations')
+          .doc(idOrRequestId);
+
+      final directConversation = await conversationRef.get();
+
+      if (directConversation.exists) {
+        final data = directConversation.data();
+        final agentUid = data?['agentUid'];
+        final loUid = data?['loUid'];
+
+        if (agentUid is! String || loUid is! String) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'The conversation participant data is invalid.',
+          );
+        }
+
+        if (uid != agentUid && uid != loUid) {
+          throw const ChatServiceException(
+            ChatServiceFailure.unauthorized,
+            'You are not a participant in this conversation.',
+          );
+        }
+
+        _validatePairConversation(data, agentUid, loUid);
+        return idOrRequestId;
+      }
+
+      // Compatibility path for screens that still pass a request ID.
+      return ensureConversation(idOrRequestId);
+    } on ChatServiceException {
+      rethrow;
+    } on FirebaseException catch (error) {
+      throw _convertFirebaseError(error);
+    } catch (error) {
+      throw ChatServiceException(
+        ChatServiceFailure.unknown,
+        error.toString(),
+      );
     }
   }
 
@@ -191,11 +293,16 @@ class ChatService {
     String requestId,
   ) {
     _requireUser();
-    return _messages(requestId)
-        .orderBy('createdAt', descending: true)
-        .limit(pageSize)
-        .snapshots()
-        .map(_pageFromSnapshot);
+
+    return Stream<String>.fromFuture(
+      _resolveConversationId(requestId),
+    ).asyncExpand((conversationId) {
+      return _messages(conversationId)
+          .orderBy('createdAt', descending: true)
+          .limit(pageSize)
+          .snapshots()
+          .map(_pageFromSnapshot);
+    });
   }
 
   Future<ChatPage<ChatMessage, ChatMessageCursor>> loadOlderMessages(
@@ -203,19 +310,30 @@ class ChatService {
     ChatMessageCursor? before,
   }) async {
     _requireUser();
+
     try {
-      Query<Map<String, dynamic>> query = _messages(requestId).orderBy(
-        'createdAt',
-        descending: true,
-      );
-      if (before != null) query = query.startAfterDocument(before.document);
+      final conversationId =
+          await _resolveConversationId(requestId);
+
+      Query<Map<String, dynamic>> query = _messages(
+        conversationId,
+      ).orderBy('createdAt', descending: true);
+
+      if (before != null) {
+        query = query.startAfterDocument(before.document);
+      }
+
       final snapshot = await query.limit(pageSize).get();
       return _pageFromSnapshot(snapshot);
+    } on ChatServiceException {
+      rethrow;
     } on FirebaseException catch (error) {
       throw _convertFirebaseError(error);
     } catch (error) {
-      if (error is ChatServiceException) rethrow;
-      throw ChatServiceException(ChatServiceFailure.unknown, error.toString());
+      throw ChatServiceException(
+        ChatServiceFailure.unknown,
+        error.toString(),
+      );
     }
   }
 
@@ -225,6 +343,7 @@ class ChatService {
   }) async {
     final uid = _requireUser();
     final normalizedText = text.trim();
+
     if (normalizedText.isEmpty || normalizedText.length > 4000) {
       throw const ChatServiceException(
         ChatServiceFailure.invalidArgument,
@@ -233,35 +352,45 @@ class ChatService {
     }
 
     try {
-      await _messages(requestId).add({
+      final conversationId =
+          await _resolveConversationId(requestId);
+
+      await _messages(conversationId).add({
         'senderUid': uid,
         'text': normalizedText,
         'createdAt': FieldValue.serverTimestamp(),
       });
+    } on ChatServiceException {
+      rethrow;
     } on FirebaseException catch (error) {
       throw _convertFirebaseError(error);
     } catch (error) {
-      throw ChatServiceException(ChatServiceFailure.unknown, error.toString());
+      throw ChatServiceException(
+        ChatServiceFailure.unknown,
+        error.toString(),
+      );
     }
   }
 
   Future<void> markDelivered({
     required String requestId,
     required String messageId,
-  }) => _markRecipientReceipt(
-    requestId: requestId,
-    messageId: messageId,
-    receiptField: 'deliveredAt',
-  );
+  }) =>
+      _markRecipientReceipt(
+        requestId: requestId,
+        messageId: messageId,
+        receiptField: 'deliveredAt',
+      );
 
   Future<void> markRead({
     required String requestId,
     required String messageId,
-  }) => _markRecipientReceipt(
-    requestId: requestId,
-    messageId: messageId,
-    receiptField: 'readAt',
-  );
+  }) =>
+      _markRecipientReceipt(
+        requestId: requestId,
+        messageId: messageId,
+        receiptField: 'readAt',
+      );
 
   Future<void> _markRecipientReceipt({
     required String requestId,
@@ -269,26 +398,40 @@ class ChatService {
     required String receiptField,
   }) async {
     final uid = _requireUser();
+
     try {
-      final messageRef = _messages(requestId).doc(messageId);
+      final conversationId =
+          await _resolveConversationId(requestId);
+
+      final messageRef = _messages(conversationId).doc(messageId);
       final message = await messageRef.get();
       final data = message.data();
+
       if (!message.exists || data == null) {
         throw const ChatServiceException(
           ChatServiceFailure.notFound,
           'The message does not exist.',
         );
       }
-      // Only a recipient can set a receipt. The rules independently enforce
-      // this and permit updates to the receipt field only.
-      if (data['senderUid'] == uid || data[receiptField] != null) return;
-      await messageRef.update({receiptField: FieldValue.serverTimestamp()});
+
+      // Only the recipient may set a receipt. Firestore rules independently
+      // enforce this restriction.
+      if (data['senderUid'] == uid || data[receiptField] != null) {
+        return;
+      }
+
+      await messageRef.update({
+        receiptField: FieldValue.serverTimestamp(),
+      });
     } on ChatServiceException {
       rethrow;
     } on FirebaseException catch (error) {
       throw _convertFirebaseError(error);
     } catch (error) {
-      throw ChatServiceException(ChatServiceFailure.unknown, error.toString());
+      throw ChatServiceException(
+        ChatServiceFailure.unknown,
+        error.toString(),
+      );
     }
   }
 
@@ -300,6 +443,7 @@ class ChatService {
     final cursor = documents.isEmpty
         ? null
         : ChatMessageCursor._(documents.last);
+
     // The query is newest-first; the page UI displays its list in reverse.
     return ChatPage(
       items: documents.reversed.map(ChatMessage.fromDocument).toList(),
@@ -310,24 +454,25 @@ class ChatService {
 
   String _requireUser() {
     final uid = _auth.currentUser?.uid;
+
     if (uid == null || uid.isEmpty) {
       throw const ChatServiceException(
         ChatServiceFailure.unauthenticated,
         'A signed-in user is required to use chat.',
       );
     }
+
     return uid;
   }
 
-  void _validateConversation(
+  void _validatePairConversation(
     Map<String, dynamic>? data,
-    String requestId,
     String agentUid,
     String loUid,
   ) {
     final participants = data?['participantUids'];
+
     if (data == null ||
-        data['requestId'] != requestId ||
         data['agentUid'] != agentUid ||
         data['loUid'] != loUid ||
         participants is! List ||
@@ -336,12 +481,14 @@ class ChatService {
         !participants.contains(loUid)) {
       throw const ChatServiceException(
         ChatServiceFailure.failedPrecondition,
-        'The conversation does not match the request participants.',
+        'The permanent conversation does not match the expected participants.',
       );
     }
   }
 
-  ChatServiceException _convertFirebaseError(FirebaseException error) {
+  ChatServiceException _convertFirebaseError(
+    FirebaseException error,
+  ) {
     final failure = switch (error.code) {
       'permission-denied' => ChatServiceFailure.unauthorized,
       'unauthenticated' => ChatServiceFailure.unauthenticated,
@@ -351,7 +498,11 @@ class ChatService {
       'unavailable' => ChatServiceFailure.unavailable,
       _ => ChatServiceFailure.unknown,
     };
-    return ChatServiceException(failure, error.message ?? error.code);
+
+    return ChatServiceException(
+      failure,
+      error.message ?? error.code,
+    );
   }
 }
 
