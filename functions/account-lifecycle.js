@@ -211,8 +211,5 @@ exports.purgeExpiredConversations = onSchedule(
   }
 );
 
-module.exports = {
-  addSixCalendarMonths,
-  markConversationReadOnly,
-  processConversationsForDeletedUser,
-};
+
+
