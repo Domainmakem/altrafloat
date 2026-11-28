@@ -87,15 +87,15 @@ class ChatPage<T, C> {
 
 /// Firestore-backed continuous chat for one Agent–Liquidity Officer pair.
 ///
-/// Conversation documents are stored at:
+/// Conversation:
 /// conversations/{pairConversationId}
 ///
-/// Messages are stored at:
+/// Messages:
 /// conversations/{pairConversationId}/messages
 ///
-/// The ID is deterministic and independent of request ID or date.
-/// Firebase Functions must create the conversation document after acceptance.
-/// The mobile client never creates or overwrites a conversation document.
+/// The conversation ID is deterministic and independent of request ID or date.
+/// Firebase Functions must create the conversation after a request is accepted.
+/// The mobile client must never create or overwrite a conversation document.
 class ChatService {
   ChatService({
     FirebaseFirestore? firestore,
@@ -128,8 +128,8 @@ class ChatService {
 
   /// Generates the permanent conversation ID.
   ///
-  /// The role order is fixed: Agent UID first, Liquidity Officer UID second.
-  /// Both clients and Firebase Functions must use this exact format.
+  /// The order is fixed: Agent UID first, Liquidity Officer UID second.
+  /// Firebase Functions must use this exact same format.
   static String conversationIdForPair({
     required String agentUid,
     required String loUid,
@@ -149,8 +149,8 @@ class ChatService {
 
   /// Resolves an accepted request to its permanent pair conversation ID.
   ///
-  /// This method does not create the conversation. The trusted acceptance
-  /// Function must create it. The returned ID must be passed to ChatPage.
+  /// This method does not create or read the conversation document.
+  /// The trusted Firebase Function is responsible for creating it.
   Future<String> ensureConversation(String requestId) async {
     final uid = _requireUser();
 
@@ -195,30 +195,10 @@ class ChatService {
         );
       }
 
-      final conversationId = conversationIdForPair(
+      return conversationIdForPair(
         agentUid: agentUid,
         loUid: loUid,
       );
-
-      final conversation = await _firestore
-          .collection('conversations')
-          .doc(conversationId)
-          .get();
-
-      if (!conversation.exists) {
-        throw const ChatServiceException(
-          ChatServiceFailure.failedPrecondition,
-          'The permanent chat is still being prepared. Please try again shortly.',
-        );
-      }
-
-      _validatePairConversation(
-        conversation.data(),
-        agentUid,
-        loUid,
-      );
-
-      return conversationId;
     } on ChatServiceException {
       rethrow;
     } on FirebaseException catch (error) {
@@ -231,10 +211,10 @@ class ChatService {
     }
   }
 
-  /// Accepts either a request ID (temporary compatibility with current
-  /// screens) or a permanent conversation ID (the intended final usage).
+  /// Accepts either a permanent conversation ID or a request ID.
   ///
-  /// In both cases, all message operations use the permanent pair ID.
+  /// Request IDs are resolved to the permanent pair ID. All message
+  /// operations then use that permanent ID.
   Future<String> _resolveConversationId(String idOrRequestId) async {
     final uid = _requireUser();
 
@@ -245,38 +225,61 @@ class ChatService {
       );
     }
 
+    // SHA-256 IDs are exactly 64 lowercase hexadecimal characters.
+    // Do not try to read a request ID as a conversation document.
+    final isPairConversationId =
+        RegExp(r'^[0-9a-f]{64}$').hasMatch(idOrRequestId);
+
+    if (!isPairConversationId) {
+      return ensureConversation(idOrRequestId);
+    }
+
     try {
-      final conversationRef = _firestore
+      final conversationSnapshot = await _firestore
           .collection('conversations')
-          .doc(idOrRequestId);
+          .doc(idOrRequestId)
+          .get();
 
-      final directConversation = await conversationRef.get();
-
-      if (directConversation.exists) {
-        final data = directConversation.data();
-        final agentUid = data?['agentUid'];
-        final loUid = data?['loUid'];
-
-        if (agentUid is! String || loUid is! String) {
-          throw const ChatServiceException(
-            ChatServiceFailure.failedPrecondition,
-            'The conversation participant data is invalid.',
-          );
-        }
-
-        if (uid != agentUid && uid != loUid) {
-          throw const ChatServiceException(
-            ChatServiceFailure.unauthorized,
-            'You are not a participant in this conversation.',
-          );
-        }
-
-        _validatePairConversation(data, agentUid, loUid);
-        return idOrRequestId;
+      if (!conversationSnapshot.exists) {
+        throw const ChatServiceException(
+          ChatServiceFailure.failedPrecondition,
+          'The permanent chat is not available yet. Please try again shortly.',
+        );
       }
 
-      // Compatibility path for screens that still pass a request ID.
-      return ensureConversation(idOrRequestId);
+      final data = conversationSnapshot.data();
+      final agentUid = data?['agentUid'];
+      final loUid = data?['loUid'];
+
+      if (agentUid is! String || loUid is! String) {
+        throw const ChatServiceException(
+          ChatServiceFailure.failedPrecondition,
+          'The conversation participant data is invalid.',
+        );
+      }
+
+      if (uid != agentUid && uid != loUid) {
+        throw const ChatServiceException(
+          ChatServiceFailure.unauthorized,
+          'You are not a participant in this conversation.',
+        );
+      }
+
+      _validatePairConversation(data, agentUid, loUid);
+
+      final expectedId = conversationIdForPair(
+        agentUid: agentUid,
+        loUid: loUid,
+      );
+
+      if (expectedId != idOrRequestId) {
+        throw const ChatServiceException(
+          ChatServiceFailure.failedPrecondition,
+          'The conversation ID does not match its participants.',
+        );
+      }
+
+      return idOrRequestId;
     } on ChatServiceException {
       rethrow;
     } on FirebaseException catch (error) {
@@ -312,8 +315,7 @@ class ChatService {
     _requireUser();
 
     try {
-      final conversationId =
-          await _resolveConversationId(requestId);
+      final conversationId = await _resolveConversationId(requestId);
 
       Query<Map<String, dynamic>> query = _messages(
         conversationId,
@@ -352,8 +354,7 @@ class ChatService {
     }
 
     try {
-      final conversationId =
-          await _resolveConversationId(requestId);
+      final conversationId = await _resolveConversationId(requestId);
 
       await _messages(conversationId).add({
         'senderUid': uid,
@@ -400,8 +401,7 @@ class ChatService {
     final uid = _requireUser();
 
     try {
-      final conversationId =
-          await _resolveConversationId(requestId);
+      final conversationId = await _resolveConversationId(requestId);
 
       final messageRef = _messages(conversationId).doc(messageId);
       final message = await messageRef.get();
@@ -414,8 +414,7 @@ class ChatService {
         );
       }
 
-      // Only the recipient may set a receipt. Firestore rules independently
-      // enforce this restriction.
+      // Only the recipient may set a receipt. Firestore rules also enforce it.
       if (data['senderUid'] == uid || data[receiptField] != null) {
         return;
       }
