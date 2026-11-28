@@ -202,10 +202,9 @@ service cloud.firestore {
     function canAccessConversationMessages(conversationId) {
       let conversationPath =
         /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
 
       return exists(conversationPath)
-        && canAccessConversation(conversation);
+        && canAccessConversation(get(conversationPath).data);
     }
 
     function validNewMessage(data, conversationId) {
@@ -375,7 +374,7 @@ service cloud.firestore {
     }
 
     match /conversations/{conversationId} {
-      // Pair conversations are created only by the trusted backend.
+      // Permanent pair conversations are created only by Firebase Functions.
       allow get, list: if canAccessConversation(resource.data);
       allow create, update, delete: if false;
 
@@ -390,6 +389,7 @@ service cloud.firestore {
         allow update: if validRecipientReadReceipt(conversationId)
           || validRecipientDeliveryReceipt(conversationId);
 
+        // Message deletion remains disabled in this implementation.
         allow delete: if false;
       }
     }
