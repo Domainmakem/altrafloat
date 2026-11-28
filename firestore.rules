@@ -161,8 +161,9 @@ service cloud.firestore {
         );
     }
 
+    
     // Permanent Agent–Liquidity Officer pair conversation.
-    // The trusted Firebase Function creates these documents using Admin SDK.
+    // Supports active and read-only lifecycle states.
     function validPairConversation(data) {
       return data.keys().hasAll([
           'agentUid', 'loUid', 'participantUids',
@@ -170,16 +171,43 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'agentUid', 'loUid', 'participantUids',
-          'createdAt', 'updatedAt'
+          'createdAt', 'updatedAt', 'status',
+          'deletedParticipantUids',
+          'retentionStartedAt', 'deleteAfter'
         ])
         && data.agentUid is string
         && data.loUid is string
         && data.agentUid != data.loUid
         && data.participantUids is list
         && data.participantUids.size() == 2
-        && data.participantUids.hasAll([data.agentUid, data.loUid])
+        && data.participantUids.hasAll([
+          data.agentUid, data.loUid
+        ])
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        && data.updatedAt is timestamp
+        && (
+          !data.keys().hasAny(['status'])
+          || data.status in ['active', 'readOnly']
+        )
+        && (
+          data.get('status', 'active') == 'active'
+          || (
+            data.keys().hasAll([
+              'deletedParticipantUids',
+              'retentionStartedAt',
+              'deleteAfter'
+            ])
+            && data.deletedParticipantUids is list
+            && data.deletedParticipantUids.size() > 0
+            && data.deletedParticipantUids.size() <= 2
+            && data.deletedParticipantUids.hasAny(
+              data.participantUids
+            )
+            && data.retentionStartedAt is timestamp
+            && data.deleteAfter is timestamp
+            && data.deleteAfter > data.retentionStartedAt
+          )
+        );
     }
 
     function isAuthorizedConversationParticipant(data) {
@@ -207,6 +235,18 @@ service cloud.firestore {
         && canAccessConversation(get(conversationPath).data);
     }
 
+    // Sending messages and updating receipts are allowed only
+    // while the conversation is active.
+    function canWriteConversationMessages(conversationId) {
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
+
+      return exists(conversationPath)
+        && canAccessConversation(get(conversationPath).data)
+        && get(conversationPath).data.get('status', 'active')
+          == 'active';
+    }
+
     function validNewMessage(data, conversationId) {
       return data.keys().hasAll([
           'senderUid', 'text', 'createdAt'
@@ -220,8 +260,39 @@ service cloud.firestore {
         && data.text.size() > 0
         && data.text.size() <= 4000
         && data.createdAt == request.time
-        && canAccessConversationMessages(conversationId);
+        && canWriteConversationMessages(conversationId);
     }
+
+    function validRecipientReadReceipt(conversationId) {
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
+      let conversation = get(conversationPath).data;
+
+      return canWriteConversationMessages(conversationId)
+        && resource.data.senderUid is string
+        && resource.data.senderUid in conversation.participantUids
+        && resource.data.senderUid != request.auth.uid
+        && !resource.data.keys().hasAny(['readAt'])
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt == request.time;
+    }
+
+    function validRecipientDeliveryReceipt(conversationId) {
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
+      let conversation = get(conversationPath).data;
+
+      return canWriteConversationMessages(conversationId)
+        && resource.data.senderUid is string
+        && resource.data.senderUid in conversation.participantUids
+        && resource.data.senderUid != request.auth.uid
+        && !resource.data.keys().hasAny(['deliveredAt'])
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['deliveredAt'])
+        && request.resource.data.deliveredAt == request.time;
+    }
+
 
     function validRecipientReadReceipt(conversationId) {
       let conversationPath =
