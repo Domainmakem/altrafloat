@@ -294,35 +294,7 @@ service cloud.firestore {
     }
 
 
-    function validRecipientReadReceipt(conversationId) {
-      let conversationPath =
-        /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
-
-      return canAccessConversationMessages(conversationId)
-        && resource.data.senderUid is string
-        && resource.data.senderUid in conversation.participantUids
-        && resource.data.senderUid != request.auth.uid
-        && !resource.data.keys().hasAny(['readAt'])
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['readAt'])
-        && request.resource.data.readAt == request.time;
-    }
-
-    function validRecipientDeliveryReceipt(conversationId) {
-      let conversationPath =
-        /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
-
-      return canAccessConversationMessages(conversationId)
-        && resource.data.senderUid is string
-        && resource.data.senderUid in conversation.participantUids
-        && resource.data.senderUid != request.auth.uid
-        && !resource.data.keys().hasAny(['deliveredAt'])
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['deliveredAt'])
-        && request.resource.data.deliveredAt == request.time;
-    }
+    
 
     function validUserProfile(userId) {
       return request.resource.data.keys().hasAll([
