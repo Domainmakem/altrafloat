@@ -1907,60 +1907,61 @@ class _AgentDashboardState extends State<AgentDashboard> {
     setState(() => selectedIndex = 2);
   }
 
-  Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
-    final status = request['status']?.toString();
-    if (status != 'accepted') {
-      _showDashboardDataError('Chat is only available for accepted requests.');
-      return;
-    }
+  
+Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
+  final status = request['status']?.toString();
+  if (status != 'accepted') {
+    _showDashboardDataError('Chat is only available for accepted requests.');
+    return;
+  }
 
-    final requestId = request['_documentId']?.toString();
-    final agentUid = request['agentUid']?.toString();
-    final loUid = request['loUid']?.toString();
-    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+  final requestId = request['_documentId']?.toString();
+  final agentUid = request['agentUid']?.toString();
+  final loUid = request['loUid']?.toString();
+  final currentUid = FirebaseAuth.instance.currentUser?.uid;
 
-    if (requestId == null ||
-        agentUid == null ||
-        loUid == null ||
-        currentUid == null) {
-      _showDashboardDataError('Unable to open chat: missing credentials.');
-      return;
-    }
+  if (requestId == null ||
+      agentUid == null ||
+      loUid == null ||
+      currentUid == null) {
+    _showDashboardDataError('Unable to open chat: missing credentials.');
+    return;
+  }
 
-    if (currentUid != agentUid) {
-      _showDashboardDataError('You are not authorized for this conversation.');
-      return;
-    }
+  if (currentUid != agentUid) {
+    _showDashboardDataError('You are not authorized for this conversation.');
+    return;
+  }
 
-    try {
-      await cs.ChatService.instance.ensureConversation(requestId);
-    } on cs.ChatServiceException catch (e) {
-      _showDashboardDataError(
-        'Could not start conversation (${e.failure.name}).',
-      );
-      return;
-    } catch (_) {
-      _showDashboardDataError('Could not start conversation.');
-      return;
-    }
+  try {
+    final conversationId =
+        await cs.ChatService.instance.ensureConversation(requestId);
 
     if (!mounted) return;
+
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder:
-            (_) => ChatPage(
-              currentUser: profile['username'] ?? 'Agent',
-              currentRole: 'Agent',
-              otherUser: request['loName']?.toString() ?? 'Liquidity Officer',
-              otherRole: 'Liquidity Officer',
-              chatId: requestId,
-              currentUid: currentUid,
-              counterpartUid: loUid,
-            ),
+        builder: (_) => ChatPage(
+          currentUser: profile['username'] ?? 'Agent',
+          currentRole: 'Agent',
+          otherUser: request['loName']?.toString() ?? 'Liquidity Officer',
+          otherRole: 'Liquidity Officer',
+          chatId: conversationId,
+          currentUid: currentUid,
+          counterpartUid: loUid,
+        ),
       ),
     );
+  } on cs.ChatServiceException catch (e) {
+    _showDashboardDataError(
+      'Could not start conversation (${e.failure.name}).',
+    );
+  } catch (_) {
+    _showDashboardDataError('Could not start conversation.');
   }
+}
+
 
   int _requestCount(String status) =>
       requests.where((request) => request['status'] == status).length;
