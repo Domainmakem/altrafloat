@@ -1,7 +1,9 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
@@ -100,6 +102,7 @@ service cloud.firestore {
       let data = request.resource.data;
       let agentPath = /databases/$(database)/documents/users/$(request.auth.uid);
       let availabilityPath = /databases/$(database)/documents/loAvailability/$(data.loUid);
+
       return data.keys().hasAll([
           'agentUid', 'agentName', 'agentId', 'loUid', 'loName', 'loId',
           'type', 'amount', 'message', 'status', 'createdAt', 'updatedAt'
@@ -141,6 +144,7 @@ service cloud.firestore {
     function isLORequestResponse() {
       let changes = request.resource.data.diff(resource.data).affectedKeys();
       let status = request.resource.data.status;
+
       return isAuthorizedForRole('Liquidity Officer')
         && resource.data.loUid == request.auth.uid
         && resource.data.status == 'pending'
@@ -157,21 +161,25 @@ service cloud.firestore {
         );
     }
 
-    function validConversation(data, requestId) {
+    // Permanent Agent–Liquidity Officer pair conversation.
+    // The trusted Firebase Function creates these documents using Admin SDK.
+    function validPairConversation(data) {
       return data.keys().hasAll([
-          'requestId', 'agentUid', 'loUid', 'participantUids', 'createdAt'
+          'agentUid', 'loUid', 'participantUids',
+          'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'requestId', 'agentUid', 'loUid', 'participantUids', 'createdAt'
+          'agentUid', 'loUid', 'participantUids',
+          'createdAt', 'updatedAt'
         ])
-        && data.requestId == requestId
         && data.agentUid is string
         && data.loUid is string
         && data.agentUid != data.loUid
         && data.participantUids is list
         && data.participantUids.size() == 2
         && data.participantUids.hasAll([data.agentUid, data.loUid])
-        && data.createdAt is timestamp;
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
     }
 
     function isAuthorizedConversationParticipant(data) {
@@ -184,61 +192,30 @@ service cloud.firestore {
         );
     }
 
-    function isAuthorizedChatUser() {
-      return isAuthorizedForRole('Agent')
-        || isAuthorizedForRole('Liquidity Officer');
-    }
-
     function canAccessConversation(data) {
-      return request.auth != null
+      return validPairConversation(data)
+        && request.auth != null
         && request.auth.uid in data.participantUids
-        && isAuthorizedChatUser();
+        && isAuthorizedConversationParticipant(data);
     }
 
-    function canCheckMissingConversation(requestId) {
-      let requestPath =
-        /databases/$(database)/documents/requests/$(requestId);
-
-      return request.auth != null
-        && exists(requestPath)
-        && get(requestPath).data.status == 'accepted'
-        && (
-          (
-            get(requestPath).data.agentUid == request.auth.uid
-            && isAuthorizedForRole('Agent')
-          )
-          || (
-            get(requestPath).data.loUid == request.auth.uid
-            && isAuthorizedForRole('Liquidity Officer')
-          )
-        );
-    }
-
-    function conversationMatchesAcceptedRequest(data, requestId) {
-      let requestPath = /databases/$(database)/documents/requests/$(requestId);
-      let before = get(requestPath).data;
-      let after = getAfter(requestPath).data;
-      return after.status == 'accepted'
-        && after.agentUid == data.agentUid
-        && after.loUid == data.loUid
-        && (
-          before.status == 'accepted'
-          || (before.status == 'pending'
-            && request.auth.uid == after.loUid)
-        );
-    }
-
-    function canAccessConversationMessages(requestId) {
-      let conversationPath = /databases/$(database)/documents/conversations/$(requestId);
+    function canAccessConversationMessages(conversationId) {
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
       let conversation = get(conversationPath).data;
+
       return exists(conversationPath)
-        && conversation.requestId == requestId
         && canAccessConversation(conversation);
     }
 
     function validNewMessage(data, conversationId) {
-      return data.keys().hasAll(['senderUid', 'text', 'createdAt'])
-        && data.keys().hasOnly(['senderUid', 'text', 'createdAt'])
+      return data.keys().hasAll([
+          'senderUid', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'senderUid', 'text', 'createdAt'
+        ])
+        && request.auth != null
         && data.senderUid == request.auth.uid
         && data.text is string
         && data.text.size() > 0
@@ -248,8 +225,10 @@ service cloud.firestore {
     }
 
     function validRecipientReadReceipt(conversationId) {
-      let conversationPath = /databases/$(database)/documents/conversations/$(conversationId);
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
       let conversation = get(conversationPath).data;
+
       return canAccessConversationMessages(conversationId)
         && resource.data.senderUid is string
         && resource.data.senderUid in conversation.participantUids
@@ -261,8 +240,10 @@ service cloud.firestore {
     }
 
     function validRecipientDeliveryReceipt(conversationId) {
-      let conversationPath = /databases/$(database)/documents/conversations/$(conversationId);
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
       let conversation = get(conversationPath).data;
+
       return canAccessConversationMessages(conversationId)
         && resource.data.senderUid is string
         && resource.data.senderUid in conversation.participantUids
@@ -298,9 +279,11 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
+
       allow create: if isOwner(userId)
         && validUserProfile(userId)
         && request.resource.data.authorized == false;
+
       allow update: if isOwner(userId)
         && validUserProfile(userId)
         && request.resource.data.role == resource.data.role
@@ -310,25 +293,30 @@ service cloud.firestore {
             && request.resource.data.authorized == false)
           || request.resource.data.authorized == resource.data.authorized
         );
+
       allow delete: if false;
     }
 
     match /users/{userId}/fcmTokens/{tokenDocumentId} {
       allow get, list: if false;
+
       allow create: if isOwner(userId)
         && validFcmToken(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
+
       allow update: if isOwner(userId)
         && validFcmToken(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
+
       allow delete: if isOwner(userId);
     }
 
     match /registrationIds/{registrationId} {
       allow get: if request.auth != null;
       allow list: if false;
+
       allow create: if request.auth != null
         && request.resource.data.keys().hasAll(['uid', 'role', 'createdAt'])
         && request.resource.data.keys().hasOnly(['uid', 'role', 'createdAt'])
@@ -340,6 +328,7 @@ service cloud.firestore {
         && getAfter(
           /databases/$(database)/documents/users/$(request.auth.uid)
         ).data.role == request.resource.data.role;
+
       allow update, delete: if false;
     }
 
@@ -348,12 +337,15 @@ service cloud.firestore {
           && isAuthorizedUser(userId, 'Liquidity Officer'))
         || (isAuthorizedForRole('Agent')
           && availableLOProjection(resource.data));
+
       allow list: if isAuthorizedForRole('Agent')
         && availableLOProjection(resource.data);
+
       allow create: if isOwner(userId)
         && isAuthorizedUser(userId, 'Liquidity Officer')
         && validLOAvailability(userId, request.resource.data)
         && request.resource.data.available == false;
+
       allow update: if isOwner(userId)
         && validLOAvailability(userId, request.resource.data)
         && request.resource.data.uid == resource.data.uid
@@ -364,6 +356,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly(['name', 'available', 'updatedAt']);
+
       allow delete: if false;
     }
 
@@ -375,31 +368,28 @@ service cloud.firestore {
           isAuthorizedForRole('Liquidity Officer')
           && resource.data.loUid == request.auth.uid
         );
+
       allow create: if validNewRequest();
       allow update: if isAgentCancellation() || isLORequestResponse();
       allow delete: if false;
     }
 
-    match /conversations/{requestId} {
-      allow get: if (
-        !exists(/databases/$(database)/documents/conversations/$(requestId))
-        && canCheckMissingConversation(requestId)
-      ) || (
-        exists(/databases/$(database)/documents/conversations/$(requestId))
-        && canAccessConversation(resource.data)
-      );
-      allow list: if canAccessConversation(resource.data);
-      allow create: if validConversation(request.resource.data, requestId)
-        && request.resource.data.createdAt == request.time
-        && isAuthorizedConversationParticipant(request.resource.data)
-        && conversationMatchesAcceptedRequest(request.resource.data, requestId);
-      allow update, delete: if false;
+    match /conversations/{conversationId} {
+      // Pair conversations are created only by the trusted backend.
+      allow get, list: if canAccessConversation(resource.data);
+      allow create, update, delete: if false;
 
       match /messages/{messageId} {
-        allow get, list: if canAccessConversationMessages(requestId);
-        allow create: if validNewMessage(request.resource.data, requestId);
-        allow update: if validRecipientReadReceipt(requestId)
-          || validRecipientDeliveryReceipt(requestId);
+        allow get, list: if canAccessConversationMessages(conversationId);
+
+        allow create: if validNewMessage(
+          request.resource.data,
+          conversationId
+        );
+
+        allow update: if validRecipientReadReceipt(conversationId)
+          || validRecipientDeliveryReceipt(conversationId);
+
         allow delete: if false;
       }
     }
@@ -407,6 +397,7 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow get, list: if request.auth != null
         && resource.data.recipientUid == request.auth.uid;
+
       allow create, update, delete: if false;
     }
 
