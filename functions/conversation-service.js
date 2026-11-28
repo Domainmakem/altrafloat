@@ -34,58 +34,89 @@ function validateAcceptedRequest(requestId, request) {
   }
 
   const agentUid = requireNonEmptyString(request.agentUid, "agent UID");
-  const loUid = requireNonEmptyString(request.loUid, "Liquidity Officer UID");
+  const loUid = requireNonEmptyString(
+    request.loUid,
+    "Liquidity Officer UID"
+  );
 
   if (agentUid === loUid) {
     throw new ConversationDataError("Participants must be different.");
   }
 
-  const message = requireNonEmptyString(request.message, "request message");
+  const message = requireNonEmptyString(
+    request.message,
+    "request message"
+  );
 
   if (message.length > 4000) {
     throw new ConversationDataError("Request message is too long.");
   }
 
-  if (!request.createdAt || typeof request.createdAt.toMillis !== "function") {
-    throw new ConversationDataError("Request creation timestamp is invalid.");
+  if (
+    !request.createdAt ||
+    typeof request.createdAt.toMillis !== "function"
+  ) {
+    throw new ConversationDataError(
+      "Request creation timestamp is invalid."
+    );
   }
 
-  return { agentUid, loUid, message, createdAt: request.createdAt };
+  return {
+    agentUid,
+    loUid,
+    message,
+    createdAt: request.createdAt,
+  };
 }
 
 async function ensureAcceptedRequestConversation(requestId) {
   const requestRef = db.collection("requests").doc(requestId);
 
   return db.runTransaction(async (transaction) => {
+    // Read the latest request status and data.
     const requestSnapshot = await transaction.get(requestRef);
 
     if (!requestSnapshot.exists) {
       throw new ConversationDataError("Request does not exist.");
     }
 
-    const request = requestSnapshot.data();
-    const validated = validateAcceptedRequest(requestId, request);
+    const validated = validateAcceptedRequest(
+      requestId,
+      requestSnapshot.data()
+    );
 
     const { agentUid, loUid, message, createdAt } = validated;
 
+    // Independently calculate and validate the permanent pair ID.
     const pairId = conversationIdForPair(agentUid, loUid);
 
     if (!isValidPairId(pairId, agentUid, loUid)) {
-      throw new ConversationDataError("Conversation pair ID is invalid.");
+      throw new ConversationDataError(
+        "Conversation pair ID is invalid."
+      );
     }
 
-    const conversationRef = db.collection("conversations").doc(pairId);
+    const conversationRef = db
+      .collection("conversations")
+      .doc(pairId);
+
     const originalMessageId = `request_${requestId}`;
+
     const originalMessageRef = conversationRef
       .collection("messages")
       .doc(originalMessageId);
 
-    const conversationSnapshot = await transaction.get(conversationRef);
-    const originalMessageSnapshot = await transaction.get(originalMessageRef);
+    // Complete every read before writing anything.
+    const conversationSnapshot = await transaction.get(
+      conversationRef
+    );
+
+    const originalMessageSnapshot = await transaction.get(
+      originalMessageRef
+    );
 
     if (conversationSnapshot.exists) {
       const existing = conversationSnapshot.data();
-
       const participants = existing.participantUids;
 
       const validExisting =
@@ -101,7 +132,13 @@ async function ensureAcceptedRequestConversation(requestId) {
           "Existing conversation participants do not match the request."
         );
       }
+
+      // Existing conversation: preserve its creation time and history.
+      transaction.update(conversationRef, {
+        updatedAt: FieldValue.serverTimestamp(),
+      });
     } else {
+      // New conversation: create it with both timestamps in one write.
       transaction.create(conversationRef, {
         agentUid,
         loUid,
@@ -111,6 +148,8 @@ async function ensureAcceptedRequestConversation(requestId) {
       });
     }
 
+    // Deterministic message ID prevents duplicate original messages
+    // when the Function retries.
     if (!originalMessageSnapshot.exists) {
       transaction.create(originalMessageRef, {
         senderUid: agentUid,
@@ -118,10 +157,6 @@ async function ensureAcceptedRequestConversation(requestId) {
         createdAt,
       });
     }
-
-    transaction.update(conversationRef, {
-      updatedAt: FieldValue.serverTimestamp(),
-    });
 
     return {
       conversationId: pairId,
@@ -136,4 +171,3 @@ module.exports = {
   ensureAcceptedRequestConversation,
   ConversationDataError,
 };
-
