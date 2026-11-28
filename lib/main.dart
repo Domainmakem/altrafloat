@@ -2142,9 +2142,22 @@ Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
   }
 
 
+  
   Widget _conversationsPage() {
-    final acceptedRequests =
-        requests.where((r) => r['status'] == 'accepted').toList();
+    // Requests are already sorted newest first.
+    // Keep only the latest accepted request for each Liquidity Officer.
+    final uniqueConversations = <String, Map<String, dynamic>>{};
+
+    for (final request in requests) {
+      if (request['status'] != 'accepted') continue;
+
+      final loUid = request['loUid']?.toString().trim() ?? '';
+      if (loUid.isEmpty) continue;
+
+      uniqueConversations.putIfAbsent(loUid, () => request);
+    }
+
+    final conversationRequests = uniqueConversations.values.toList();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -2158,14 +2171,18 @@ Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
           ),
         ),
         const SizedBox(height: 16),
-        if (acceptedRequests.isEmpty)
+        if (conversationRequests.isEmpty)
           const Center(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 48, horizontal: 16),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.chat_bubble_outline, size: 56, color: greyText),
+                  Icon(
+                    Icons.chat_bubble_outline,
+                    size: 56,
+                    color: greyText,
+                  ),
                   SizedBox(height: 16),
                   Text(
                     'No active conversations',
@@ -2179,14 +2196,17 @@ Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
                   Text(
                     'When a Liquidity Officer accepts your request, your chat will appear here.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: greyText, fontSize: 13),
+                    style: TextStyle(
+                      color: greyText,
+                      fontSize: 13,
+                    ),
                   ),
                 ],
               ),
             ),
           )
         else
-          ...acceptedRequests.map(
+          ...conversationRequests.map(
             (request) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: InkWell(
@@ -2222,7 +2242,7 @@ Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${request['type'] ?? 'Request'} • ${request['amount'] ?? ''}',
+                              'Latest request: ${request['type'] ?? 'Request'} • ${request['amount'] ?? ''}',
                               style: const TextStyle(
                                 color: greyText,
                                 fontSize: 12,
@@ -2234,7 +2254,8 @@ Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
                       IconButton(
                         tooltip: 'Open Chat',
                         icon: const Icon(Icons.chat, color: blue),
-                        onPressed: () => _openConversationForRequest(request),
+                        onPressed: () =>
+                            _openConversationForRequest(request),
                       ),
                     ],
                   ),
@@ -2245,6 +2266,7 @@ Future<void> _openConversationForRequest(Map<String, dynamic> request) async {
       ],
     );
   }
+
 
   Widget _morePage() {
     return ListView(
