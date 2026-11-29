@@ -149,8 +149,9 @@ class ChatService {
 
   /// Resolves an accepted request to its permanent pair conversation ID.
   ///
-  /// This method does not create or read the conversation document.
-  /// The trusted Firebase Function is responsible for creating it.
+  /// This method does not create the conversation document.
+  /// The trusted Firebase Function creates it. This method waits for that
+  /// creation before allowing the chat screen to start listening.
   Future<String> ensureConversation(String requestId) async {
     final uid = _requireUser();
 
@@ -195,10 +196,18 @@ class ChatService {
         );
       }
 
-      return conversationIdForPair(
+      final conversationId = conversationIdForPair(
         agentUid: agentUid,
         loUid: loUid,
       );
+
+      await _waitForConversation(
+        conversationId: conversationId,
+        agentUid: agentUid,
+        loUid: loUid,
+      );
+
+      return conversationId;
     } on ChatServiceException {
       rethrow;
     } on FirebaseException catch (error) {
@@ -209,6 +218,45 @@ class ChatService {
         error.toString(),
       );
     }
+  }
+
+  Future<void> _waitForConversation({
+    required String conversationId,
+    required String agentUid,
+    required String loUid,
+  }) async {
+    final conversationRef =
+        _firestore.collection('conversations').doc(conversationId);
+
+    const attempts = 20;
+    const retryDelay = Duration(milliseconds: 300);
+
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      try {
+        final snapshot = await conversationRef.get();
+
+        if (snapshot.exists) {
+          _validatePairConversation(snapshot.data(), agentUid, loUid);
+          return;
+        }
+      } on FirebaseException catch (error) {
+        final canRetry = error.code == 'permission-denied' ||
+            error.code == 'unavailable';
+
+        if (!canRetry || attempt == attempts - 1) {
+          rethrow;
+        }
+      }
+
+      if (attempt < attempts - 1) {
+        await Future.delayed(retryDelay);
+      }
+    }
+
+    throw const ChatServiceException(
+      ChatServiceFailure.failedPrecondition,
+      'The permanent chat is taking longer than expected to become available. Please try again.',
+    );
   }
 
   /// Accepts either a permanent conversation ID or a request ID.

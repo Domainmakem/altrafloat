@@ -32,6 +32,9 @@ jobs:
       - name: Get dependencies and update lockfile
         run: flutter pub get
 
+      - name: Run Flutter analysis
+        run: flutter analyze
+
       - name: Build release APK
         run: flutter build apk --release
 
