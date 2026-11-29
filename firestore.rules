@@ -15,23 +15,48 @@ service cloud.firestore {
           && registrationId.matches('^(S0|C0)[0-9]{6,7}$'));
     }
 
+    function registrationClaimMatches(registrationPath, userId, role) {
+      let registration = get(registrationPath).data;
+
+      return registration.uid == userId
+        && registration.role == role;
+    }
+
+    function hasMatchingRegistrationClaim(userId, role, registrationId) {
+      let registrationPath =
+        /databases/$(database)/documents/registrationIds/$(registrationId);
+
+      return exists(registrationPath)
+        && registrationClaimMatches(
+          registrationPath,
+          userId,
+          role
+        );
+    }
+
+    function validAuthorizedProfile(userId, role, profile) {
+      return profile.uid == userId
+        && profile.role == role
+        && (role == 'Agent' || profile.authorized == true)
+        && profile.id is string
+        && validRegistrationId(role, profile.id)
+        && hasMatchingRegistrationClaim(
+          userId,
+          role,
+          profile.id
+        );
+    }
+
     function isAuthorizedUser(userId, role) {
-      let profilePath = /databases/$(database)/documents/users/$(userId);
+      let profilePath =
+        /databases/$(database)/documents/users/$(userId);
+
       return exists(profilePath)
-        && get(profilePath).data.uid == userId
-        && get(profilePath).data.role == role
-        && (role == 'Agent' || get(profilePath).data.authorized == true)
-        && get(profilePath).data.id is string
-        && validRegistrationId(role, get(profilePath).data.id)
-        && exists(
-          /databases/$(database)/documents/registrationIds/$(get(profilePath).data.id)
-        )
-        && get(
-          /databases/$(database)/documents/registrationIds/$(get(profilePath).data.id)
-        ).data.uid == userId
-        && get(
-          /databases/$(database)/documents/registrationIds/$(get(profilePath).data.id)
-        ).data.role == role;
+        && validAuthorizedProfile(
+          userId,
+          role,
+          get(profilePath).data
+        );
     }
 
     function isAuthorizedForRole(role) {
@@ -161,7 +186,6 @@ service cloud.firestore {
         );
     }
 
-    
     // Permanent Agent–Liquidity Officer pair conversation.
     // Supports active and read-only lifecycle states.
     function validPairConversation(data) {
@@ -235,16 +259,19 @@ service cloud.firestore {
         && canAccessConversation(get(conversationPath).data);
     }
 
-    // Sending messages and updating receipts are allowed only
-    // while the conversation is active.
+    function canWriteConversationData(data) {
+      return canAccessConversation(data)
+        && data.get('status', 'active') == 'active';
+    }
+
     function canWriteConversationMessages(conversationId) {
       let conversationPath =
         /databases/$(database)/documents/conversations/$(conversationId);
 
       return exists(conversationPath)
-        && canAccessConversation(get(conversationPath).data)
-        && get(conversationPath).data.get('status', 'active')
-          == 'active';
+        && canWriteConversationData(
+          get(conversationPath).data
+        );
     }
 
     function validNewMessage(data, conversationId) {
@@ -263,38 +290,38 @@ service cloud.firestore {
         && canWriteConversationMessages(conversationId);
     }
 
-    function validRecipientReadReceipt(conversationId) {
-      let conversationPath =
-        /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
+    function validRecipientReceiptForConversation(conversation) {
+      let senderUid = resource.data.senderUid;
+      let changes =
+        request.resource.data.diff(resource.data).affectedKeys();
 
-      return canWriteConversationMessages(conversationId)
-        && resource.data.senderUid is string
-        && resource.data.senderUid in conversation.participantUids
-        && resource.data.senderUid != request.auth.uid
-        && !resource.data.keys().hasAny(['readAt'])
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['readAt'])
-        && request.resource.data.readAt == request.time;
+      return canWriteConversationData(conversation)
+        && senderUid is string
+        && senderUid in conversation.participantUids
+        && senderUid != request.auth.uid
+        && (
+          (
+            !resource.data.keys().hasAny(['readAt'])
+            && changes.hasOnly(['readAt'])
+            && request.resource.data.readAt == request.time
+          )
+          || (
+            !resource.data.keys().hasAny(['deliveredAt'])
+            && changes.hasOnly(['deliveredAt'])
+            && request.resource.data.deliveredAt == request.time
+          )
+        );
     }
 
-    function validRecipientDeliveryReceipt(conversationId) {
+    function validRecipientReceipt(conversationId) {
       let conversationPath =
         /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
 
-      return canWriteConversationMessages(conversationId)
-        && resource.data.senderUid is string
-        && resource.data.senderUid in conversation.participantUids
-        && resource.data.senderUid != request.auth.uid
-        && !resource.data.keys().hasAny(['deliveredAt'])
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['deliveredAt'])
-        && request.resource.data.deliveredAt == request.time;
+      return exists(conversationPath)
+        && validRecipientReceiptForConversation(
+          get(conversationPath).data
+        );
     }
-
-
-    
 
     function validUserProfile(userId) {
       return request.resource.data.keys().hasAll([
@@ -429,8 +456,7 @@ service cloud.firestore {
           conversationId
         );
 
-        allow update: if validRecipientReadReceipt(conversationId)
-          || validRecipientDeliveryReceipt(conversationId);
+        allow update: if validRecipientReceipt(conversationId);
 
         // Message deletion remains disabled in this implementation.
         allow delete: if false;
