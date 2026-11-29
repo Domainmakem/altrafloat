@@ -23,13 +23,15 @@ const {
 
 // Firebase Admin is installed with the Functions dependencies.
 const admin = require("../functions/node_modules/firebase-admin");
-
 const {
   getFirestore,
   FieldValue,
   Timestamp,
   FieldPath,
-} = require("../functions/node_modules/firebase-admin/firestore");
+} = require(require.resolve("firebase-admin/firestore", {
+  paths: [path.resolve(__dirname, "../functions")],
+}));
+
 
 const {
   createAccountLifecycleCore,
