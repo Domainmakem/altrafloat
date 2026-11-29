@@ -5,11 +5,20 @@ const logger = require("firebase-functions/logger");
 
 initializeApp();
 
+// Account lifecycle functions.
+const {
+  onAccountDeleted,
+  purgeExpiredConversations,
+} = require("./account-lifecycle");
+
+// Permanent pair conversation service.
 const {
   ensureAcceptedRequestConversation,
   ConversationDataError,
 } = require("./conversation-service");
 
+// Process accepted requests and create or reuse the permanent
+// Agent–Liquidity Officer pair conversation.
 exports.onRequestAccepted = onDocumentUpdated(
   {
     document: "requests/{requestId}",
@@ -67,3 +76,6 @@ exports.onRequestAccepted = onDocumentUpdated(
   }
 );
 
+// Export account lifecycle functions.
+exports.onAccountDeleted = onAccountDeleted;
+exports.purgeExpiredConversations = purgeExpiredConversations;
