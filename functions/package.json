@@ -1,18 +1,16 @@
 
-
 {
-  "name": "altrafloat-functions",
+  "name": "altrafloat-firestore-security-tests",
+  "version": "1.0.0",
   "private": true,
-  "description": "Firebase backend functions for ALTRAFLOAT",
-  "main": "index.js",
-  "engines": {
-    "node": "22"
-  },
+  "description": "Local ALTRAFLOAT Firestore and Functions emulator tests",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:emulator": "firebase emulators:exec --config ../firebase.json --only auth,firestore,functions --project demo-altrafloat \"npm test\""
   },
-  "dependencies": {
-    "firebase-admin": "^13.5.0",
-    "firebase-functions": "^6.4.0"
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.10.0",
+    "firebase-tools": "^14.22.0"
   }
 }
