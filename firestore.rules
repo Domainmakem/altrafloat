@@ -1,191 +1,4 @@
 
-rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
-    }
-
-    function validRegistrationId(role, registrationId) {
-      return (role == 'Agent'
-          && registrationId.matches('^G7[0-9]{6,7}$'))
-        || (role == 'Liquidity Officer'
-          && registrationId.matches('^(S0|C0)[0-9]{6,7}$'));
-    }
-
-    function registrationClaimMatches(registrationPath, userId, role) {
-      let registration = get(registrationPath).data;
-
-      return registration.uid == userId
-        && registration.role == role;
-    }
-
-    function hasMatchingRegistrationClaim(userId, role, registrationId) {
-      let registrationPath =
-        /databases/$(database)/documents/registrationIds/$(registrationId);
-
-      return exists(registrationPath)
-        && registrationClaimMatches(
-          registrationPath,
-          userId,
-          role
-        );
-    }
-
-    function validAuthorizedProfile(userId, role, profile) {
-      return profile.uid == userId
-        && profile.role == role
-        && (role == 'Agent' || profile.authorized == true)
-        && profile.id is string
-        && validRegistrationId(role, profile.id)
-        && hasMatchingRegistrationClaim(
-          userId,
-          role,
-          profile.id
-        );
-    }
-
-    function isAuthorizedUser(userId, role) {
-      let profilePath =
-        /databases/$(database)/documents/users/$(userId);
-
-      return exists(profilePath)
-        && validAuthorizedProfile(
-          userId,
-          role,
-          get(profilePath).data
-        );
-    }
-
-    function isAuthorizedForRole(role) {
-      return request.auth != null
-        && isAuthorizedUser(request.auth.uid, role);
-    }
-
-    function hasRegistrationIdClaim(userId, registrationId) {
-      let claimPath = /databases/$(database)/documents/registrationIds/$(registrationId);
-      return existsAfter(claimPath)
-        && getAfter(claimPath).data.uid == userId;
-    }
-
-    function matchesLOProfile(userId, data) {
-      let profilePath = /databases/$(database)/documents/users/$(userId);
-      return isAuthorizedUser(userId, 'Liquidity Officer')
-        && data.uid == userId
-        && data.role == 'Liquidity Officer'
-        && data.authorized == true
-        && data.idValid == true
-        && validRegistrationId('Liquidity Officer', data.id)
-        && data.name == get(profilePath).data.username
-        && data.id == get(profilePath).data.id;
-    }
-
-    function validLOAvailability(userId, data) {
-      return data.keys().hasAll([
-          'uid', 'role', 'name', 'id', 'idValid', 'available',
-          'authorized', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'uid', 'role', 'name', 'id', 'idValid', 'available',
-          'authorized', 'createdAt', 'updatedAt'
-        ])
-        && data.id is string
-        && matchesLOProfile(userId, data)
-        && data.available is bool
-        && data.authorized == true
-        && data.idValid == true
-        && data.role == 'Liquidity Officer'
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
-    function availableLOProjection(data) {
-      return data.available == true
-        && data.role == 'Liquidity Officer'
-        && data.authorized == true
-        && data.idValid == true;
-    }
-
-    function validFcmToken(data) {
-      return data.keys().hasAll([
-          'token', 'platform', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'token', 'platform', 'createdAt', 'updatedAt'
-        ])
-        && data.token is string
-        && data.token.size() > 0
-        && data.token.size() <= 4096
-        && data.platform == 'android'
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
-    function validNewRequest() {
-      let data = request.resource.data;
-      let agentPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      let availabilityPath = /databases/$(database)/documents/loAvailability/$(data.loUid);
-
-      return data.keys().hasAll([
-          'agentUid', 'agentName', 'agentId', 'loUid', 'loName', 'loId',
-          'type', 'amount', 'message', 'status', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'agentUid', 'agentName', 'agentId', 'loUid', 'loName', 'loId',
-          'type', 'amount', 'message', 'status', 'createdAt', 'updatedAt'
-        ])
-        && isAuthorizedForRole('Agent')
-        && data.agentUid == request.auth.uid
-        && data.agentName == get(agentPath).data.username
-        && data.agentId == get(agentPath).data.id
-        && data.loUid is string
-        && isAuthorizedUser(data.loUid, 'Liquidity Officer')
-        && exists(availabilityPath)
-        && get(availabilityPath).data.uid == data.loUid
-        && get(availabilityPath).data.available == true
-        && data.loName == get(availabilityPath).data.name
-        && data.loId == get(availabilityPath).data.id
-        && data.type in ['Cash Request', 'Airtime Request', 'Loan Request']
-        && data.amount is string
-        && data.amount.size() > 0
-        && data.message is string
-        && data.status == 'pending'
-        && data.createdAt == request.time
-        && data.updatedAt == request.time;
-    }
-
-    function isAgentCancellation() {
-      return isAuthorizedForRole('Agent')
-        && resource.data.agentUid == request.auth.uid
-        && resource.data.status == 'pending'
-        && request.resource.data.status == 'cancelled'
-        && request.resource.data.updatedAt == request.time
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['status', 'updatedAt']);
-    }
-
-    function isLORequestResponse() {
-      let changes = request.resource.data.diff(resource.data).affectedKeys();
-      let status = request.resource.data.status;
-
-      return isAuthorizedForRole('Liquidity Officer')
-        && resource.data.loUid == request.auth.uid
-        && resource.data.status == 'pending'
-        && status in ['accepted', 'declined']
-        && request.resource.data.updatedAt == request.time
-        && changes.hasOnly(['status', 'updatedAt', 'declineReason'])
-        && (
-          (status == 'declined'
-            && request.resource.data.declineReason is string
-            && request.resource.data.declineReason.size() > 0)
-          || (status == 'accepted'
-            && request.resource.data.get('declineReason', null)
-              == resource.data.get('declineReason', null))
-        );
-    }
-
     // Permanent Agent–Liquidity Officer pair conversation.
     // Supports active and read-only lifecycle states.
     function validPairConversation(data) {
@@ -259,9 +72,10 @@ service cloud.firestore {
         && canAccessConversation(get(conversationPath).data);
     }
 
+    // Check active status before expensive participant authorization.
     function canWriteConversationData(data) {
-      return canAccessConversation(data)
-        && data.get('status', 'active') == 'active';
+      return data.get('status', 'active') == 'active'
+        && canAccessConversation(data);
     }
 
     function canWriteConversationMessages(conversationId) {
@@ -290,12 +104,13 @@ service cloud.firestore {
         && canWriteConversationMessages(conversationId);
     }
 
+    // Validate the receipt before checking conversation authorization.
     function validRecipientReceiptForConversation(conversation) {
       let senderUid = resource.data.senderUid;
       let changes =
         request.resource.data.diff(resource.data).affectedKeys();
 
-      return canWriteConversationData(conversation)
+      return request.auth != null
         && senderUid is string
         && senderUid in conversation.participantUids
         && senderUid != request.auth.uid
@@ -310,7 +125,8 @@ service cloud.firestore {
             && changes.hasOnly(['deliveredAt'])
             && request.resource.data.deliveredAt == request.time
           )
-        );
+        )
+        && canWriteConversationData(conversation);
     }
 
     function validRecipientReceipt(conversationId) {
@@ -322,178 +138,3 @@ service cloud.firestore {
           get(conversationPath).data
         );
     }
-
-    function validUserProfile(userId) {
-      return request.resource.data.keys().hasAll([
-          'uid', 'username', 'email', 'role', 'id', 'category', 'authorized'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'uid', 'username', 'email', 'role', 'id', 'category',
-          'authorized', 'updatedAt'
-        ])
-        && request.resource.data.uid == userId
-        && request.resource.data.username is string
-        && request.resource.data.email is string
-        && request.resource.data.role in ['Agent', 'Liquidity Officer']
-        && request.resource.data.id is string
-        && validRegistrationId(
-          request.resource.data.role,
-          request.resource.data.id
-        )
-        && request.resource.data.category is string
-        && request.resource.data.authorized is bool
-        && hasRegistrationIdClaim(userId, request.resource.data.id);
-    }
-
-    match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-
-      allow create: if isOwner(userId)
-        && validUserProfile(userId)
-        && request.resource.data.authorized == false;
-
-      allow update: if isOwner(userId)
-        && validUserProfile(userId)
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.id == resource.data.id
-        && (
-          (!resource.data.keys().hasAny(['authorized'])
-            && request.resource.data.authorized == false)
-          || request.resource.data.authorized == resource.data.authorized
-        );
-
-      allow delete: if false;
-    }
-
-    match /users/{userId}/fcmTokens/{tokenDocumentId} {
-      allow get, list: if false;
-
-      allow create: if isOwner(userId)
-        && validFcmToken(request.resource.data)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-
-      allow update: if isOwner(userId)
-        && validFcmToken(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time;
-
-      allow delete: if isOwner(userId);
-    }
-
-    match /registrationIds/{registrationId} {
-      allow get: if request.auth != null;
-      allow list: if false;
-
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasAll(['uid', 'role', 'createdAt'])
-        && request.resource.data.keys().hasOnly(['uid', 'role', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && validRegistrationId(request.resource.data.role, registrationId)
-        && getAfter(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.id == registrationId
-        && getAfter(
-          /databases/$(database)/documents/users/$(request.auth.uid)
-        ).data.role == request.resource.data.role;
-
-      allow update, delete: if false;
-    }
-
-    match /loAvailability/{userId} {
-      allow get: if (isOwner(userId)
-          && isAuthorizedUser(userId, 'Liquidity Officer'))
-        || (isAuthorizedForRole('Agent')
-          && availableLOProjection(resource.data));
-
-      allow list: if isAuthorizedForRole('Agent')
-        && availableLOProjection(resource.data);
-
-      allow create: if isOwner(userId)
-        && isAuthorizedUser(userId, 'Liquidity Officer')
-        && validLOAvailability(userId, request.resource.data)
-        && request.resource.data.available == false;
-
-      allow update: if isOwner(userId)
-        && validLOAvailability(userId, request.resource.data)
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.id == resource.data.id
-        && request.resource.data.idValid == resource.data.idValid
-        && request.resource.data.authorized == resource.data.authorized
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['name', 'available', 'updatedAt']);
-
-      allow delete: if false;
-    }
-
-    match /requests/{requestId} {
-      allow get, list: if (
-          isAuthorizedForRole('Agent')
-          && resource.data.agentUid == request.auth.uid
-        ) || (
-          isAuthorizedForRole('Liquidity Officer')
-          && resource.data.loUid == request.auth.uid
-        );
-
-      allow create: if validNewRequest();
-      allow update: if isAgentCancellation() || isLORequestResponse();
-      allow delete: if false;
-    }
-
-    match /conversations/{conversationId} {
-      // Permanent pair conversations are created only by Firebase Functions.
-      allow get, list: if canAccessConversation(resource.data);
-      allow create, update, delete: if false;
-
-      match /messages/{messageId} {
-        allow get, list: if canAccessConversationMessages(conversationId);
-
-        allow create: if validNewMessage(
-          request.resource.data,
-          conversationId
-        );
-
-        allow update: if validRecipientReceipt(conversationId);
-
-        // Message deletion remains disabled in this implementation.
-        allow delete: if false;
-      }
-    }
-
-    match /notifications/{notificationId} {
-      allow get, list: if request.auth != null
-        && resource.data.recipientUid == request.auth.uid;
-
-      allow create, update, delete: if false;
-    }
-
-    // Records user acceptance of the Privacy Policy and Terms.
-    match /policyAcceptances/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-
-      allow create, update: if isOwner(userId)
-        && request.resource.data.keys().hasAll([
-          'uid', 'privacyPolicyVersion', 'termsVersion', 'acceptedAt'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'uid', 'privacyPolicyVersion', 'termsVersion', 'acceptedAt'
-        ])
-        && request.resource.data.uid == userId
-        && request.resource.data.privacyPolicyVersion is string
-        && request.resource.data.termsVersion is string
-        && request.resource.data.acceptedAt == request.time;
-
-      allow delete: if false;
-    }
-
-    // AI Manager-only data; does not grant access to other collections.
-    match /aiManagerData/{document=**} {
-      allow read, write: if request.auth != null
-        && request.auth.token.aiManager == true;
-    }
-  }
-}
