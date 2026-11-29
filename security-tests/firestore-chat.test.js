@@ -126,7 +126,8 @@ before(async () => {
     projectId: PROJECT_ID,
   });
 
-  adminDb = admin.getFirestore(adminApp);
+  // Obtain Firestore using the installed Firebase Admin namespaced API.
+  adminDb = admin.firestore(adminApp);
 
   // Load the service after initializing the Admin SDK.
   ensureAcceptedRequestConversation =
@@ -143,6 +144,7 @@ before(async () => {
     firestore: { rules },
   });
 });
+
 
 beforeEach(async () => {
   await rulesEnvironment.clearFirestore();
