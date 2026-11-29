@@ -1,4 +1,3 @@
-
 'use strict';
 
 const { test, before, beforeEach, after } = require('node:test');
@@ -121,10 +120,11 @@ before(async () => {
     );
   }
 
-  adminApp = admin.initializeApp(
-    { projectId: PROJECT_ID },
-    `chat-tests-${process.pid}`
-  );
+  // Initialize the default Admin app because conversation-service.js
+  // calls getFirestore() without specifying a named app.
+  adminApp = admin.initializeApp({
+    projectId: PROJECT_ID,
+  });
 
   adminDb = admin.getFirestore(adminApp);
 
