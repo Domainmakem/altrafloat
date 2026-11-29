@@ -499,6 +499,24 @@ test("account lifecycle core", async (t) => {
         lo.uid
       );
 
+      const loDb = authenticatedFirestore(lo.uid);
+
+      await assertFails(
+        getDoc(doc(loDb, "conversations", expiredConversation.id))
+      );
+
+      await assertFails(
+        getDoc(
+          doc(
+            loDb,
+            "conversations",
+            expiredConversation.id,
+            "messages",
+            "old-message"
+          )
+        )
+      );
+
       const deletedCount =
         await lifecycleCore.purgeExpiredConversations();
 

@@ -248,7 +248,11 @@ service cloud.firestore {
       return validPairConversation(data)
         && request.auth != null
         && request.auth.uid in data.participantUids
-        && isAuthorizedConversationParticipant(data);
+        && isAuthorizedConversationParticipant(data)
+        && (
+          data.get('status', 'active') == 'active'
+          || request.time < data.deleteAfter
+        );
     }
 
     function canAccessConversationMessages(conversationId) {
@@ -260,8 +264,8 @@ service cloud.firestore {
     }
 
     function canWriteConversationData(data) {
-      return canAccessConversation(data)
-        && data.get('status', 'active') == 'active';
+      return data.get('status', 'active') == 'active'
+        && canAccessConversation(data);
     }
 
     function canWriteConversationMessages(conversationId) {
@@ -295,7 +299,7 @@ service cloud.firestore {
       let changes =
         request.resource.data.diff(resource.data).affectedKeys();
 
-      return canWriteConversationData(conversation)
+      return request.auth != null
         && senderUid is string
         && senderUid in conversation.participantUids
         && senderUid != request.auth.uid
@@ -310,7 +314,8 @@ service cloud.firestore {
             && changes.hasOnly(['deliveredAt'])
             && request.resource.data.deliveredAt == request.time
           )
-        );
+        )
+        && canWriteConversationData(conversation);
     }
 
     function validRecipientReceipt(conversationId) {

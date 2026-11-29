@@ -260,6 +260,61 @@ test('pair conversation identity and Function creation', async (t) => {
     );
   });
 
+  await t.test('read-only conversations reject new accepted requests without modification', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+
+    const first = await createPairConversation(
+      agent,
+      lo,
+      'First request'
+    );
+
+    const conversationRef = adminDb
+      .collection('conversations')
+      .doc(first.conversationId);
+
+    // Make the existing conversation read-only.
+    await conversationRef.update(makeReadOnlyData(agent.uid));
+
+    const before = await conversationRef.get();
+
+    // A new accepted request arrives for the same participant pair.
+    const secondRequestId = await createAcceptedRequest(
+      agent,
+      lo,
+      'This message must not be inserted.'
+    );
+
+    await assert.rejects(
+      ensureAcceptedRequestConversation(secondRequestId),
+      /read-only/
+    );
+
+    // The conversation must remain unchanged.
+    const after = await conversationRef.get();
+
+    assert.equal(after.data().status, 'readOnly');
+    assert.equal(
+      after.data().updatedAt.toMillis(),
+      before.data().updatedAt.toMillis()
+    );
+
+    // The second request must not add a message.
+    const messages = await conversationRef
+      .collection('messages')
+      .get();
+
+    assert.equal(messages.size, 1);
+
+    assert.equal(
+      messages.docs.some(
+        (message) => message.id === `request_${secondRequestId}`
+      ),
+      false
+    );
+  });
+
   await t.test('a different participant pair receives a separate conversation', async () => {
     const agentOne = await createAuthorizedIdentity('Agent');
     const agentTwo = await createAuthorizedIdentity('Agent');

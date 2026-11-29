@@ -133,12 +133,22 @@ async function ensureAcceptedRequestConversation(requestId) {
         );
       }
 
-      // Existing conversation: preserve its creation time and history.
+      // Never modify a read-only or otherwise inactive conversation.
+      // Older conversations without a status field remain active.
+      const status = existing.status ?? "active";
+
+      if (status !== "active") {
+        throw new ConversationDataError(
+          "Existing conversation is read-only."
+        );
+      }
+
+      // Preserve the existing conversation and its history.
       transaction.update(conversationRef, {
         updatedAt: FieldValue.serverTimestamp(),
       });
     } else {
-      // New conversation: create it with both timestamps in one write.
+      // Create a new permanent pair conversation.
       transaction.create(conversationRef, {
         agentUid,
         loUid,
