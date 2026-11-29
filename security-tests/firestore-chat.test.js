@@ -1,15 +1,11 @@
 
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const {
-  before,
-  beforeEach,
-  after,
-  test,
-} = require('node:test');
+const { test, before, beforeEach, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { randomUUID } = require('node:crypto');
 
 const {
   initializeTestEnvironment,
@@ -21,321 +17,567 @@ const {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
+  deleteDoc,
   collection,
   addDoc,
+  getDocs,
   serverTimestamp,
-  deleteDoc,
 } = require('firebase/firestore');
+
+const admin = require('../functions/node_modules/firebase-admin');
+
+const {
+  Timestamp,
+} = require(require.resolve('firebase-admin/firestore', {
+  paths: [path.resolve(__dirname, '../functions')],
+}));
+
+const {
+  conversationIdForPair,
+  isValidPairId,
+} = require('../functions/pair-id');
 
 const PROJECT_ID = 'demo-altrafloat';
 
-const AGENT_UID = 'agent-test-001';
-const LO_UID = 'lo-test-001';
-const OTHER_AGENT_UID = 'agent-test-002';
-const OTHER_LO_UID = 'lo-test-002';
+let adminApp;
+let adminDb;
+let rulesEnvironment;
+let ensureAcceptedRequestConversation;
+let identityCounter = 0;
 
-const REQUEST_ID = 'accepted-request-001';
+function authenticatedFirestore(uid) {
+  return rulesEnvironment.authenticatedContext(uid).firestore();
+}
 
-let testEnv;
+async function createAuthorizedIdentity(role) {
+  identityCounter += 1;
 
-before(async () => {
-  const rules = fs.readFileSync(
-    path.join(__dirname, '..', 'firestore.rules'),
-    'utf8',
+  const uid = `chat-test-${randomUUID()}`;
+  const numericId = String(identityCounter).padStart(6, '0');
+
+  const registrationId =
+    role === 'Agent' ? `G7${numericId}` : `S0${numericId}`;
+
+  await adminDb.collection('users').doc(uid).set({
+    uid,
+    username: `Test ${role} ${identityCounter}`,
+    email: `${uid}@example.test`,
+    role,
+    id: registrationId,
+    category: 'Test',
+    authorized: role === 'Liquidity Officer',
+  });
+
+  await adminDb.collection('registrationIds').doc(registrationId).set({
+    uid,
+    role,
+    createdAt: Timestamp.now(),
+  });
+
+  return { uid, role, registrationId };
+}
+
+async function createAcceptedRequest(agent, lo, message, status = 'accepted') {
+  const requestId = `request-${randomUUID()}`;
+
+  await adminDb.collection('requests').doc(requestId).set({
+    agentUid: agent.uid,
+    loUid: lo.uid,
+    message,
+    status,
+    createdAt: Timestamp.now(),
+  });
+
+  return requestId;
+}
+
+async function createPairConversation(agent, lo, message = 'Original request') {
+  const requestId = await createAcceptedRequest(agent, lo, message);
+  const result = await ensureAcceptedRequestConversation(requestId);
+
+  return { requestId, ...result };
+}
+
+function makeReadOnlyData(uid) {
+  const start = Timestamp.now();
+  const deadline = Timestamp.fromMillis(
+    start.toMillis() + 180 * 24 * 60 * 60 * 1000
   );
 
-  testEnv = await initializeTestEnvironment({
+  return {
+    status: 'readOnly',
+    deletedParticipantUids: [uid],
+    retentionStartedAt: start,
+    deleteAfter: deadline,
+    updatedAt: Timestamp.now(),
+  };
+}
+
+before(async () => {
+  if (!process.env.FIRESTORE_EMULATOR_HOST) {
+    throw new Error(
+      'Firestore Emulator is not running. Use npm run test:emulator.'
+    );
+  }
+
+  adminApp = admin.initializeApp(
+    { projectId: PROJECT_ID },
+    `chat-tests-${process.pid}`
+  );
+
+  adminDb = admin.getFirestore(adminApp);
+
+  // Load the service after initializing the Admin SDK.
+  ensureAcceptedRequestConversation =
+    require('../functions/conversation-service')
+      .ensureAcceptedRequestConversation;
+
+  const rules = readFileSync(
+    path.join(__dirname, '..', 'firestore.rules'),
+    'utf8'
+  );
+
+  rulesEnvironment = await initializeTestEnvironment({
     projectId: PROJECT_ID,
-    firestore: {
-      host: '127.0.0.1',
-      port: 8080,
-      rules,
-    },
+    firestore: { rules },
   });
 });
 
 beforeEach(async () => {
-  await testEnv.clearFirestore();
-
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    const db = context.firestore();
-
-    await setDoc(doc(db, 'users', AGENT_UID), {
-      uid: AGENT_UID,
-      username: 'Test Agent',
-      role: 'Agent',
-      id: 'G7123456',
-      category: 'Test',
-      authorized: false,
-    });
-
-    await setDoc(doc(db, 'registrationIds', 'G7123456'), {
-      uid: AGENT_UID,
-      role: 'Agent',
-    });
-
-    await setDoc(doc(db, 'users', LO_UID), {
-      uid: LO_UID,
-      username: 'Test Officer',
-      role: 'Liquidity Officer',
-      id: 'S0123456',
-      category: 'Test',
-      authorized: true,
-    });
-
-    await setDoc(doc(db, 'registrationIds', 'S0123456'), {
-      uid: LO_UID,
-      role: 'Liquidity Officer',
-    });
-
-    await setDoc(doc(db, 'users', OTHER_AGENT_UID), {
-      uid: OTHER_AGENT_UID,
-      username: 'Other Agent',
-      role: 'Agent',
-      id: 'G7123457',
-      category: 'Test',
-      authorized: false,
-    });
-
-    await setDoc(doc(db, 'registrationIds', 'G7123457'), {
-      uid: OTHER_AGENT_UID,
-      role: 'Agent',
-    });
-
-    await setDoc(doc(db, 'users', OTHER_LO_UID), {
-      uid: OTHER_LO_UID,
-      username: 'Other Officer',
-      role: 'Liquidity Officer',
-      id: 'S0123457',
-      category: 'Test',
-      authorized: true,
-    });
-
-    await setDoc(doc(db, 'registrationIds', 'S0123457'), {
-      uid: OTHER_LO_UID,
-      role: 'Liquidity Officer',
-    });
-
-    await setDoc(doc(db, 'requests', REQUEST_ID), {
-      agentUid: AGENT_UID,
-      loUid: LO_UID,
-      status: 'accepted',
-    });
-  });
+  await rulesEnvironment.clearFirestore();
 });
 
 after(async () => {
-  if (testEnv) {
-    await testEnv.cleanup();
+  if (rulesEnvironment) {
+    await rulesEnvironment.cleanup();
+  }
+
+  if (adminApp) {
+    await adminApp.delete();
   }
 });
 
-function authenticatedDb(uid) {
-  return testEnv.authenticatedContext(uid).firestore();
-}
+test('pair conversation identity and Function creation', async (t) => {
+  await t.test('same Agent and Officer always produce the same pair ID', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
 
-function conversationData() {
-  return {
-    requestId: REQUEST_ID,
-    agentUid: AGENT_UID,
-    loUid: LO_UID,
-    participantUids: [AGENT_UID, LO_UID],
-    createdAt: serverTimestamp(),
-  };
-}
+    const first = conversationIdForPair(agent.uid, lo.uid);
+    const second = conversationIdForPair(agent.uid, lo.uid);
 
-async function createConversation(uid = AGENT_UID) {
-  const db = authenticatedDb(uid);
+    assert.equal(first, second);
+    assert.equal(isValidPairId(first, agent.uid, lo.uid), true);
+  });
 
-  await assertSucceeds(
-    setDoc(
-      doc(db, 'conversations', REQUEST_ID),
-      conversationData(),
-    ),
-  );
-}
+  await t.test('different participant pairs produce different IDs', async () => {
+    const agentOne = await createAuthorizedIdentity('Agent');
+    const agentTwo = await createAuthorizedIdentity('Agent');
+    const loOne = await createAuthorizedIdentity('Liquidity Officer');
+    const loTwo = await createAuthorizedIdentity('Liquidity Officer');
 
-test('Assigned Agent can check a missing conversation for an accepted request', async () => {
-  const db = authenticatedDb(AGENT_UID);
+    const first = conversationIdForPair(agentOne.uid, loOne.uid);
+    const second = conversationIdForPair(agentOne.uid, loTwo.uid);
+    const third = conversationIdForPair(agentTwo.uid, loOne.uid);
 
-  await assertSucceeds(
-    getDoc(doc(db, 'conversations', REQUEST_ID)),
-  );
-});
+    assert.notEqual(first, second);
+    assert.notEqual(first, third);
+    assert.notEqual(second, third);
+  });
 
-test('Assigned Liquidity Officer can check a missing conversation for an accepted request', async () => {
-  const db = authenticatedDb(LO_UID);
+  await t.test('invalid or identical participant UIDs are rejected', async () => {
+    assert.throws(() => conversationIdForPair('', 'officer'));
+    assert.throws(() => conversationIdForPair('agent', ' '));
+    assert.throws(() => conversationIdForPair('same-user', 'same-user'));
+  });
 
-  await assertSucceeds(
-    getDoc(doc(db, 'conversations', REQUEST_ID)),
-  );
-});
+  await t.test('accepted request creates a permanent pair conversation', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
 
-test('An unrelated Agent cannot check a missing conversation', async () => {
-  const db = authenticatedDb(OTHER_AGENT_UID);
+    const result = await createPairConversation(agent, lo, 'Please help with this request.');
 
-  await assertFails(
-    getDoc(doc(db, 'conversations', REQUEST_ID)),
-  );
-});
+    const snapshot = await adminDb
+      .collection('conversations')
+      .doc(result.conversationId)
+      .get();
 
-test('An unrelated authorized Liquidity Officer cannot check a missing conversation', async () => {
-  const db = authenticatedDb(OTHER_LO_UID);
+    assert.equal(snapshot.exists, true);
+    assert.equal(snapshot.data().agentUid, agent.uid);
+    assert.equal(snapshot.data().loUid, lo.uid);
+    assert.deepEqual(
+      new Set(snapshot.data().participantUids),
+      new Set([agent.uid, lo.uid])
+    );
+    assert.equal(result.created, true);
+    assert.equal(result.originalMessageInserted, true);
+  });
 
-  await assertFails(
-    getDoc(doc(db, 'conversations', REQUEST_ID)),
-  );
-});
+  await t.test('each accepted request adds one original message without duplication', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
 
-test('Agent can create a conversation for an accepted request', async () => {
-  await createConversation(AGENT_UID);
-});
+    const first = await createPairConversation(agent, lo, 'First request');
 
-test('Liquidity Officer can create a conversation for an accepted request', async () => {
-  await createConversation(LO_UID);
-});
+    const secondRequestId = await createAcceptedRequest(
+      agent,
+      lo,
+      'Second request'
+    );
 
-test('Both participants can read an existing conversation', async () => {
-  await createConversation();
+    const second = await ensureAcceptedRequestConversation(secondRequestId);
 
-  await assertSucceeds(
-    getDoc(doc(authenticatedDb(AGENT_UID), 'conversations', REQUEST_ID)),
-  );
+    // Simulate a retry of the same accepted-request processing.
+    const retry = await ensureAcceptedRequestConversation(secondRequestId);
 
-  await assertSucceeds(
-    getDoc(doc(authenticatedDb(LO_UID), 'conversations', REQUEST_ID)),
-  );
-});
+    assert.equal(first.conversationId, second.conversationId);
+    assert.equal(second.created, false);
+    assert.equal(second.originalMessageInserted, true);
+    assert.equal(retry.originalMessageInserted, false);
 
-test('An unrelated Agent cannot create a conversation', async () => {
-  const db = authenticatedDb(OTHER_AGENT_UID);
+    const messages = await adminDb
+      .collection('conversations')
+      .doc(first.conversationId)
+      .collection('messages')
+      .get();
 
-  await assertFails(
-    setDoc(
-      doc(db, 'conversations', REQUEST_ID),
-      conversationData(),
-    ),
-  );
-});
+    assert.equal(messages.size, 2);
 
-test('An unrelated Agent cannot read an existing conversation', async () => {
-  await createConversation();
+    assert.equal(
+      messages.docs.filter(
+        (message) => message.id === `request_${first.requestId}`
+      ).length,
+      1
+    );
 
-  await assertFails(
-    getDoc(
-      doc(authenticatedDb(OTHER_AGENT_UID), 'conversations', REQUEST_ID),
-    ),
-  );
-});
-
-test('Participants cannot check a missing conversation while the request is pending', async () => {
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-      doc(context.firestore(), 'requests', REQUEST_ID),
-      {
-        agentUid: AGENT_UID,
-        loUid: LO_UID,
-        status: 'pending',
-      },
+    assert.equal(
+      messages.docs.filter(
+        (message) => message.id === `request_${secondRequestId}`
+      ).length,
+      1
     );
   });
 
-  await assertFails(
-    getDoc(doc(authenticatedDb(AGENT_UID), 'conversations', REQUEST_ID)),
-  );
+  await t.test('a different participant pair receives a separate conversation', async () => {
+    const agentOne = await createAuthorizedIdentity('Agent');
+    const agentTwo = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
 
-  await assertFails(
-    getDoc(doc(authenticatedDb(LO_UID), 'conversations', REQUEST_ID)),
-  );
-});
+    const first = await createPairConversation(agentOne, lo, 'Agent one request');
+    const second = await createPairConversation(agentTwo, lo, 'Agent two request');
 
-test('A conversation cannot be created while its request is pending', async () => {
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-      doc(context.firestore(), 'requests', REQUEST_ID),
-      {
-        agentUid: AGENT_UID,
-        loUid: LO_UID,
-        status: 'pending',
-      },
-    );
+    assert.notEqual(first.conversationId, second.conversationId);
   });
 
-  await assertFails(
-    setDoc(
-      doc(authenticatedDb(LO_UID), 'conversations', REQUEST_ID),
-      conversationData(),
-    ),
-  );
+  await t.test('a pending request cannot create a conversation', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+
+    const requestId = await createAcceptedRequest(
+      agent,
+      lo,
+      'Pending request',
+      'pending'
+    );
+
+    await assert.rejects(
+      ensureAcceptedRequestConversation(requestId),
+      /not accepted/
+    );
+
+    const pairId = conversationIdForPair(agent.uid, lo.uid);
+
+    const snapshot = await adminDb
+      .collection('conversations')
+      .doc(pairId)
+      .get();
+
+    assert.equal(snapshot.exists, false);
+  });
 });
 
-test('A participant can send a message in an existing conversation', async () => {
-  await createConversation();
+test('pair conversation Firestore access', async (t) => {
+  await t.test('both authorized participants can read their conversation', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const result = await createPairConversation(agent, lo);
 
-  const db = authenticatedDb(AGENT_UID);
-
-  await assertSucceeds(
-    addDoc(collection(db, 'conversations', REQUEST_ID, 'messages'), {
-      senderUid: AGENT_UID,
-      text: 'Test message',
-      createdAt: serverTimestamp(),
-    }),
-  );
-});
-
-test('An unrelated Agent cannot read conversation messages', async () => {
-  await createConversation();
-
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    const adminDb = context.firestore();
-
-    await setDoc(
-      doc(
-        adminDb,
+    await assertSucceeds(
+      getDoc(doc(
+        authenticatedFirestore(agent.uid),
         'conversations',
-        REQUEST_ID,
+        result.conversationId
+      ))
+    );
+
+    await assertSucceeds(
+      getDoc(doc(
+        authenticatedFirestore(lo.uid),
+        'conversations',
+        result.conversationId
+      ))
+    );
+  });
+
+  await t.test('unrelated Agent and Officer cannot read the conversation', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const otherAgent = await createAuthorizedIdentity('Agent');
+    const otherLo = await createAuthorizedIdentity('Liquidity Officer');
+
+    const result = await createPairConversation(agent, lo);
+
+    await assertFails(
+      getDoc(doc(
+        authenticatedFirestore(otherAgent.uid),
+        'conversations',
+        result.conversationId
+      ))
+    );
+
+    await assertFails(
+      getDoc(doc(
+        authenticatedFirestore(otherLo.uid),
+        'conversations',
+        result.conversationId
+      ))
+    );
+  });
+
+  await t.test('clients cannot create, update, or delete conversation documents', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+
+    const pairId = conversationIdForPair(agent.uid, lo.uid);
+    const db = authenticatedFirestore(agent.uid);
+    const conversationRef = doc(db, 'conversations', pairId);
+
+    const conversationData = {
+      agentUid: agent.uid,
+      loUid: lo.uid,
+      participantUids: [agent.uid, lo.uid],
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await assertFails(setDoc(conversationRef, conversationData));
+
+    const result = await createPairConversation(agent, lo);
+
+    const existingRef = doc(db, 'conversations', result.conversationId);
+
+    await assertFails(
+      updateDoc(existingRef, { updatedAt: serverTimestamp() })
+    );
+
+    await assertFails(deleteDoc(existingRef));
+  });
+});
+
+test('pair conversation messages and receipts', async (t) => {
+  await t.test('participants can read messages in their conversation', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const result = await createPairConversation(agent, lo);
+
+    const agentDb = authenticatedFirestore(agent.uid);
+    const loDb = authenticatedFirestore(lo.uid);
+
+    await assertSucceeds(
+      getDoc(doc(
+        agentDb,
+        'conversations',
+        result.conversationId,
         'messages',
-        'message-1',
+        result.originalMessageId
+      ))
+    );
+
+    await assertSucceeds(
+      getDoc(doc(
+        loDb,
+        'conversations',
+        result.conversationId,
+        'messages',
+        result.originalMessageId
+      ))
+    );
+  });
+
+  await t.test('a participant can send a message while the conversation is active', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const result = await createPairConversation(agent, lo);
+
+    const db = authenticatedFirestore(agent.uid);
+
+    await assertSucceeds(
+      addDoc(
+        collection(db, 'conversations', result.conversationId, 'messages'),
+        {
+          senderUid: agent.uid,
+          text: 'A new message',
+          createdAt: serverTimestamp(),
+        }
+      )
+    );
+  });
+
+  await t.test('an unrelated user cannot read conversation messages', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const otherAgent = await createAuthorizedIdentity('Agent');
+    const result = await createPairConversation(agent, lo);
+
+    const messageRef = adminDb
+      .collection('conversations')
+      .doc(result.conversationId)
+      .collection('messages')
+      .doc('private-message');
+
+    await messageRef.set({
+      senderUid: agent.uid,
+      text: 'Private conversation message',
+      createdAt: Timestamp.now(),
+    });
+
+    await assertFails(
+      getDoc(doc(
+        authenticatedFirestore(otherAgent.uid),
+        'conversations',
+        result.conversationId,
+        'messages',
+        'private-message'
+      ))
+    );
+  });
+
+  await t.test('only the recipient can add a read receipt', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const result = await createPairConversation(agent, lo);
+
+    const messageRef = await addDoc(
+      collection(
+        authenticatedFirestore(agent.uid),
+        'conversations',
+        result.conversationId,
+        'messages'
       ),
       {
-        senderUid: AGENT_UID,
-        text: 'Test message',
-        createdAt: new Date(),
-      },
+        senderUid: agent.uid,
+        text: 'Receipt test message',
+        createdAt: serverTimestamp(),
+      }
+    );
+
+    await assertFails(
+      updateDoc(
+        doc(
+          authenticatedFirestore(agent.uid),
+          'conversations',
+          result.conversationId,
+          'messages',
+          messageRef.id
+        ),
+        { readAt: serverTimestamp() }
+      )
+    );
+
+    await assertSucceeds(
+      updateDoc(
+        doc(
+          authenticatedFirestore(lo.uid),
+          'conversations',
+          result.conversationId,
+          'messages',
+          messageRef.id
+        ),
+        { readAt: serverTimestamp() }
+      )
     );
   });
 
-  await assertFails(
-    getDoc(
-      doc(
-        authenticatedDb(OTHER_AGENT_UID),
-        'conversations',
-        REQUEST_ID,
-        'messages',
-        'message-1',
-      ),
-    ),
-  );
+  await t.test('participants cannot delete messages under the current rules', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const result = await createPairConversation(agent, lo);
+
+    const messageRef = doc(
+      authenticatedFirestore(agent.uid),
+      'conversations',
+      result.conversationId,
+      'messages',
+      result.originalMessageId
+    );
+
+    await assertFails(deleteDoc(messageRef));
+  });
 });
 
-test('A participant cannot delete a message under the current rules', async () => {
-  await createConversation();
+test('read-only pair conversation access', async (t) => {
+  await t.test('both participants can read history but cannot send new messages', async () => {
+    const agent = await createAuthorizedIdentity('Agent');
+    const lo = await createAuthorizedIdentity('Liquidity Officer');
+    const result = await createPairConversation(agent, lo);
 
-  const messageRef = doc(
-    authenticatedDb(AGENT_UID),
-    'conversations',
-    REQUEST_ID,
-    'messages',
-    'message-1',
-  );
+    const conversationRef = adminDb
+      .collection('conversations')
+      .doc(result.conversationId);
 
-  await assertSucceeds(
-    setDoc(messageRef, {
-      senderUid: AGENT_UID,
-      text: 'Test message',
-      createdAt: serverTimestamp(),
-    }),
-  );
+    await conversationRef.update(makeReadOnlyData(agent.uid));
 
-  await assertFails(deleteDoc(messageRef));
+    const agentDb = authenticatedFirestore(agent.uid);
+    const loDb = authenticatedFirestore(lo.uid);
+
+    await assertSucceeds(
+      getDoc(doc(agentDb, 'conversations', result.conversationId))
+    );
+
+    await assertSucceeds(
+      getDoc(doc(loDb, 'conversations', result.conversationId))
+    );
+
+    await assertSucceeds(
+      getDoc(doc(
+        agentDb,
+        'conversations',
+        result.conversationId,
+        'messages',
+        result.originalMessageId
+      ))
+    );
+
+    await assertSucceeds(
+      getDoc(doc(
+        loDb,
+        'conversations',
+        result.conversationId,
+        'messages',
+        result.originalMessageId
+      ))
+    );
+
+    await assertFails(
+      addDoc(
+        collection(agentDb, 'conversations', result.conversationId, 'messages'),
+        {
+          senderUid: agent.uid,
+          text: 'This must be rejected.',
+          createdAt: serverTimestamp(),
+        }
+      )
+    );
+
+    await assertFails(
+      addDoc(
+        collection(loDb, 'conversations', result.conversationId, 'messages'),
+        {
+          senderUid: lo.uid,
+          text: 'This must also be rejected.',
+          createdAt: serverTimestamp(),
+        }
+      )
+    );
+  });
 });
