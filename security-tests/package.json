@@ -3,10 +3,10 @@
   "name": "altrafloat-firestore-security-tests",
   "version": "1.0.0",
   "private": true,
-  "description": "Local Firestore security tests for Altrafloat",
+  "description": "Local ALTRAFLOAT Firestore and Functions emulator tests",
   "scripts": {
     "test": "node --test",
-    "test:emulator": "firebase emulators:exec --config ../firebase.json --only firestore --project demo-altrafloat \"npm test\""
+    "test:emulator": "firebase emulators:exec --config ../firebase.json --only auth,firestore,functions --project demo-altrafloat \"npm test\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
@@ -14,3 +14,4 @@
     "firebase-tools": "^14.22.0"
   }
 }
+
