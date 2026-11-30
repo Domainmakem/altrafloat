@@ -233,18 +233,66 @@ class ChatService {
     }
 
     try {
-      await _messages(requestId).add({
+      final conversationRef =
+          _firestore.collection('conversations').doc(requestId);
+      final conversationSnapshot = await conversationRef.get();
+      final conversation = conversationSnapshot.data();
+
+      if (!conversationSnapshot.exists || conversation == null) {
+        throw const ChatServiceException(
+          ChatServiceFailure.notFound,
+          'The conversation does not exist.',
+        );
+      }
+
+      final agentUid = conversation['agentUid'];
+      final loUid = conversation['loUid'];
+
+      final recipientUid = agentUid == uid
+          ? loUid
+          : loUid == uid
+              ? agentUid
+              : null;
+
+      if (recipientUid is! String || recipientUid.isEmpty) {
+        throw const ChatServiceException(
+          ChatServiceFailure.unauthorized,
+          'You are not a participant in this conversation.',
+        );
+      }
+
+      final messageRef = _messages(requestId).doc();
+      final notificationRef =
+          _firestore.collection('notifications').doc();
+      final batch = _firestore.batch();
+
+      batch.set(messageRef, {
         'senderUid': uid,
         'text': normalizedText,
         'createdAt': FieldValue.serverTimestamp(),
       });
+
+      batch.set(notificationRef, {
+        'recipientUid': recipientUid,
+        'senderUid': uid,
+        'eventType': 'chat_message',
+        'requestId': requestId,
+        'messageId': messageRef.id,
+        'title': 'New message',
+        'body': 'You have received a new chat message.',
+        'createdAt': FieldValue.serverTimestamp(),
+        'isRead': false,
+      });
+
+      await batch.commit();
+    } on ChatServiceException {
+      rethrow;
     } on FirebaseException catch (error) {
       throw _convertFirebaseError(error);
     } catch (error) {
       throw ChatServiceException(ChatServiceFailure.unknown, error.toString());
     }
   }
-
   Future<void> markDelivered({
     required String requestId,
     required String messageId,

@@ -490,7 +490,13 @@ class AppStorage {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('A signed-in Agent is required.');
 
-    await FirebaseFirestore.instance.collection('requests').add({
+    final firestore = FirebaseFirestore.instance;
+    final requestRef = firestore.collection('requests').doc();
+    final notificationRef =
+        NotificationService.instance.newNotificationReference();
+    final batch = firestore.batch();
+
+    batch.set(requestRef, {
       'agentUid': user.uid,
       'agentName': agentProfile['username'] ?? '',
       'agentId': agentProfile['id'] ?? '',
@@ -504,6 +510,19 @@ class AppStorage {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    NotificationService.instance.addToBatch(
+      batch: batch,
+      reference: notificationRef,
+      recipientUid: loUid,
+      senderUid: user.uid,
+      eventType: 'request_created',
+      requestId: requestRef.id,
+      title: 'New request',
+      body: 'You have received a new request from ${agentProfile['username'] ?? 'an Agent'}.',
+    );
+
+    await batch.commit();
   }
 
   static Future<void> updateRequestStatus({
@@ -511,16 +530,74 @@ class AppStorage {
     required String status,
     String? declineReason,
   }) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('A signed-in user is required.');
+
+    final eventDetails = switch (status) {
+      'accepted' => (
+          eventType: 'request_accepted',
+          title: 'Request accepted',
+          body: 'Your request has been accepted.',
+          recipientField: 'agentUid',
+        ),
+      'declined' => (
+          eventType: 'request_declined',
+          title: 'Request declined',
+          body: 'Your request has been declined.',
+          recipientField: 'agentUid',
+        ),
+      'cancelled' => (
+          eventType: 'request_cancelled',
+          title: 'Request cancelled',
+          body: 'A pending request has been cancelled.',
+          recipientField: 'loUid',
+        ),
+      _ => throw ArgumentError.value(
+          status,
+          'status',
+          'Unsupported request status',
+        ),
+    };
+
+    final firestore = FirebaseFirestore.instance;
+    final requestRef = firestore.collection('requests').doc(documentId);
+    final requestSnapshot = await requestRef.get();
+
+    if (!requestSnapshot.exists) {
+      throw StateError('Request not found.');
+    }
+
+    final requestData = requestSnapshot.data()!;
+    final recipientUid = requestData[eventDetails.recipientField];
+
+    if (recipientUid is! String || recipientUid.isEmpty) {
+      throw StateError('Request recipient is invalid.');
+    }
+
     final updates = <String, dynamic>{
       'status': status,
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (declineReason != null) updates['declineReason'] = declineReason;
 
-    await FirebaseFirestore.instance
-        .collection('requests')
-        .doc(documentId)
-        .update(updates);
+    final notificationRef =
+        NotificationService.instance.newNotificationReference();
+    final batch = firestore.batch();
+
+    batch.update(requestRef, updates);
+
+    NotificationService.instance.addToBatch(
+      batch: batch,
+      reference: notificationRef,
+      recipientUid: recipientUid,
+      senderUid: user.uid,
+      eventType: eventDetails.eventType,
+      requestId: documentId,
+      title: eventDetails.title,
+      body: eventDetails.body,
+    );
+
+    await batch.commit();
   }
 }
 
@@ -4868,6 +4945,7 @@ class _RecipientNotificationList extends StatefulWidget {
 class _RecipientNotificationListState
     extends State<_RecipientNotificationList> {
   late final Stream<List<AppNotification>> _notifications;
+  final Set<String> _markingRead = {};
 
   @override
   void initState() {
@@ -4875,6 +4953,21 @@ class _RecipientNotificationListState
     _notifications = NotificationService.instance.watchForRecipient(
       widget.recipientUid,
     );
+  }
+
+  Future<void> _markAsRead(AppNotification notification) async {
+    if (notification.isRead || !_markingRead.add(notification.id)) return;
+
+    try {
+      await NotificationService.instance.markAsRead(notification.id);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not mark notification as read.')),
+      );
+    } finally {
+      _markingRead.remove(notification.id);
+    }
   }
 
   @override
@@ -4904,36 +4997,77 @@ class _RecipientNotificationListState
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
             final notification = notifications[index];
-            return Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFD9EAF5)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    notification.title,
-                    style: const TextStyle(
-                      color: darkBlue,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+            final isUnread = !notification.isRead;
+
+            return InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: isUnread ? () => _markAsRead(notification) : null,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isUnread ? const Color(0xFFEAF5FC) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isUnread
+                        ? const Color(0xFF4FC3F7)
+                        : const Color(0xFFD9EAF5),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            notification.title,
+                            style: const TextStyle(
+                              color: darkBlue,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (isUnread)
+                          const Text(
+                            'NEW',
+                            style: TextStyle(
+                              color: Color(0xFF0277BD),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.check_circle_outline,
+                            size: 16,
+                            color: greyText,
+                          ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    notification.body,
-                    style: const TextStyle(color: darkText, fontSize: 14),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _formatNotificationDate(notification.createdAt),
-                    style: const TextStyle(color: greyText, fontSize: 12),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      notification.body,
+                      style: const TextStyle(color: darkText, fontSize: 14),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _formatNotificationDate(notification.createdAt),
+                      style: const TextStyle(color: greyText, fontSize: 12),
+                    ),
+                    if (isUnread) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Tap to mark as read',
+                        style: TextStyle(
+                          color: Color(0xFF0277BD),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
             );
           },

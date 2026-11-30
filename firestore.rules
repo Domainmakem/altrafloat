@@ -13,23 +13,33 @@ service cloud.firestore {
           && registrationId.matches('^(S0|C0)[0-9]{6,7}$'));
     }
 
+    function hasValidRegistration(userId, role, registrationId) {
+      let registrationPath =
+        /databases/$(database)/documents/registrationIds/$(registrationId);
+
+      return exists(registrationPath)
+        && get(registrationPath).data.uid == userId
+        && get(registrationPath).data.role == role;
+    }
+
+    function isValidAuthorizedProfile(userId, role, profile) {
+      return profile.uid == userId
+        && profile.role == role
+        && (role == 'Agent' || profile.authorized == true)
+        && profile.id is string
+        && validRegistrationId(role, profile.id)
+        && hasValidRegistration(userId, role, profile.id);
+    }
+
     function isAuthorizedUser(userId, role) {
       let profilePath = /databases/$(database)/documents/users/$(userId);
+
       return exists(profilePath)
-        && get(profilePath).data.uid == userId
-        && get(profilePath).data.role == role
-        && (role == 'Agent' || get(profilePath).data.authorized == true)
-        && get(profilePath).data.id is string
-        && validRegistrationId(role, get(profilePath).data.id)
-        && exists(
-          /databases/$(database)/documents/registrationIds/$(get(profilePath).data.id)
-        )
-        && get(
-          /databases/$(database)/documents/registrationIds/$(get(profilePath).data.id)
-        ).data.uid == userId
-        && get(
-          /databases/$(database)/documents/registrationIds/$(get(profilePath).data.id)
-        ).data.role == role;
+        && isValidAuthorizedProfile(
+          userId,
+          role,
+          get(profilePath).data
+        );
     }
 
     function isAuthorizedForRole(role) {
@@ -192,7 +202,7 @@ service cloud.firestore {
     function canAccessConversation(data) {
       return request.auth != null
         && request.auth.uid in data.participantUids
-        && isAuthorizedChatUser();
+        && isAuthorizedConversationParticipant(data);
     }
 
     function canCheckMissingConversation(requestId) {
@@ -230,10 +240,9 @@ service cloud.firestore {
 
     function canAccessConversationMessages(requestId) {
       let conversationPath = /databases/$(database)/documents/conversations/$(requestId);
-      let conversation = get(conversationPath).data;
       return exists(conversationPath)
-        && conversation.requestId == requestId
-        && canAccessConversation(conversation);
+        && get(conversationPath).data.requestId == requestId
+        && canAccessConversation(get(conversationPath).data);
     }
 
     function validNewMessage(data, conversationId) {
@@ -248,11 +257,12 @@ service cloud.firestore {
     }
 
     function validRecipientReadReceipt(conversationId) {
-      let conversationPath = /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
+
       return canAccessConversationMessages(conversationId)
         && resource.data.senderUid is string
-        && resource.data.senderUid in conversation.participantUids
+        && resource.data.senderUid in get(conversationPath).data.participantUids
         && resource.data.senderUid != request.auth.uid
         && !resource.data.keys().hasAny(['readAt'])
         && request.resource.data.diff(resource.data)
@@ -261,16 +271,147 @@ service cloud.firestore {
     }
 
     function validRecipientDeliveryReceipt(conversationId) {
-      let conversationPath = /databases/$(database)/documents/conversations/$(conversationId);
-      let conversation = get(conversationPath).data;
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(conversationId);
+
       return canAccessConversationMessages(conversationId)
         && resource.data.senderUid is string
-        && resource.data.senderUid in conversation.participantUids
+        && resource.data.senderUid in get(conversationPath).data.participantUids
         && resource.data.senderUid != request.auth.uid
         && !resource.data.keys().hasAny(['deliveredAt'])
         && request.resource.data.diff(resource.data)
           .affectedKeys().hasOnly(['deliveredAt'])
         && request.resource.data.deliveredAt == request.time;
+    }
+
+    function validRequestNotification(data) {
+      let requestPath =
+        /databases/$(database)/documents/requests/$(data.requestId);
+      let beforeExists = exists(requestPath);
+      let afterExists = existsAfter(requestPath);
+
+      return data.requestId is string
+        && afterExists
+        && (
+          (
+            data.eventType == 'request_created'
+            && !beforeExists
+            && isAuthorizedForRole('Agent')
+            && data.senderUid == request.auth.uid
+            && data.recipientUid == getAfter(requestPath).data.loUid
+            && getAfter(requestPath).data.agentUid == request.auth.uid
+            && getAfter(requestPath).data.status == 'pending'
+            && data.title == 'New request'
+          )
+          || (
+            beforeExists
+            && data.eventType == 'request_accepted'
+            && isAuthorizedForRole('Liquidity Officer')
+            && data.senderUid == request.auth.uid
+            && data.recipientUid == get(requestPath).data.agentUid
+            && get(requestPath).data.loUid == request.auth.uid
+            && get(requestPath).data.status == 'pending'
+            && getAfter(requestPath).data.status == 'accepted'
+            && data.title == 'Request accepted'
+          )
+          || (
+            beforeExists
+            && data.eventType == 'request_declined'
+            && isAuthorizedForRole('Liquidity Officer')
+            && data.senderUid == request.auth.uid
+            && data.recipientUid == get(requestPath).data.agentUid
+            && get(requestPath).data.loUid == request.auth.uid
+            && get(requestPath).data.status == 'pending'
+            && getAfter(requestPath).data.status == 'declined'
+            && data.title == 'Request declined'
+          )
+          || (
+            beforeExists
+            && data.eventType == 'request_cancelled'
+            && isAuthorizedForRole('Agent')
+            && data.senderUid == request.auth.uid
+            && data.recipientUid == get(requestPath).data.loUid
+            && get(requestPath).data.agentUid == request.auth.uid
+            && get(requestPath).data.status == 'pending'
+            && getAfter(requestPath).data.status == 'cancelled'
+            && data.title == 'Request cancelled'
+          )
+        );
+    }
+
+    function validChatNotification(data) {
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(data.requestId);
+      let messagePath =
+        /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId);
+
+      return data.requestId is string
+        && data.messageId is string
+        && request.auth != null
+        && exists(conversationPath)
+        && !exists(messagePath)
+        && existsAfter(messagePath)
+        && request.auth.uid in get(conversationPath).data.participantUids
+        && getAfter(messagePath).data.senderUid == request.auth.uid
+        && getAfter(messagePath).data.createdAt == request.time
+        && (
+          (
+            get(conversationPath).data.agentUid == request.auth.uid
+            && data.recipientUid == get(conversationPath).data.loUid
+          )
+          || (
+            get(conversationPath).data.loUid == request.auth.uid
+            && data.recipientUid == get(conversationPath).data.agentUid
+          )
+        );
+    }
+
+    function validNotificationCreate(data) {
+      return data.keys().hasAll([
+          'recipientUid', 'senderUid', 'eventType', 'requestId',
+          'title', 'body', 'createdAt', 'isRead'
+        ])
+        && data.recipientUid is string
+        && data.senderUid == request.auth.uid
+        && data.eventType is string
+        && data.requestId is string
+        && data.title is string
+        && data.body is string
+        && data.createdAt == request.time
+        && data.isRead == false
+        && (
+          (
+            data.eventType == 'chat_message'
+            && data.keys().hasOnly([
+              'recipientUid', 'senderUid', 'eventType', 'requestId',
+              'title', 'body', 'createdAt', 'isRead', 'messageId'
+            ])
+            && data.title == 'New message'
+            && validChatNotification(data)
+          )
+          || (
+            data.eventType in [
+              'request_created', 'request_accepted',
+              'request_declined', 'request_cancelled'
+            ]
+            && data.keys().hasOnly([
+              'recipientUid', 'senderUid', 'eventType', 'requestId',
+              'title', 'body', 'createdAt', 'isRead'
+            ])
+            && validRequestNotification(data)
+          )
+        );
+    }
+
+    function validNotificationReadUpdate() {
+      return request.auth != null
+        && resource.data.recipientUid == request.auth.uid
+        && resource.data.isRead == false
+        && !resource.data.keys().hasAny(['readAt'])
+        && request.resource.data.isRead == true
+        && request.resource.data.readAt == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['isRead', 'readAt']);
     }
 
     function validUserProfile(userId) {
@@ -407,7 +548,10 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       allow get, list: if request.auth != null
         && resource.data.recipientUid == request.auth.uid;
-      allow create, update, delete: if false;
+      allow create: if request.auth != null
+        && validNotificationCreate(request.resource.data);
+      allow update: if validNotificationReadUpdate();
+      allow delete: if false;
     }
 
     // Records user acceptance of the Privacy Policy and Terms.
