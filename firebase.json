@@ -1,7 +1,14 @@
 {
   "functions": {
     "source": "functions",
-    "runtime": "nodejs22"
+    "runtime": "nodejs22",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "conversation-service.js.backup-before-readonly-fix"
+    ]
   },
   "firestore": {
     "rules": "firestore.rules",
@@ -19,6 +26,9 @@
     },
     "functions": {
       "port": 5001
+    },
+    "pubsub": {
+      "port": 8085
     }
   },
   "flutter": {

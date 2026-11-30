@@ -34,7 +34,11 @@ exports.onAccountDeleted = functions
 
 // Runs daily at 03:00 to remove expired read-only conversations.
 exports.purgeExpiredConversations = onSchedule(
-  "every day 03:00",
+  {
+    schedule: "every day 03:00",
+    timeZone: "Africa/Accra",
+    timeoutSeconds: 300
+  },
   async () => {
     await lifecycleCore.purgeExpiredConversations();
   }
