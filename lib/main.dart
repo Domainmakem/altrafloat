@@ -1156,7 +1156,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   style: TextStyle(
                                                     fontSize: 20,
                                                     fontWeight: FontWeight.bold,
-                                                    color: darkBlue,
+                                                    color: Colors.black,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 10),
@@ -1169,7 +1169,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   ListTile(
                                                     leading: const Icon(
                                                       Icons.grid_view_rounded,
-                                                      color: blue,
+                                                      color: Colors.black,
                                                     ),
                                                     title: Text(category),
                                                     onTap: () {
@@ -1203,7 +1203,7 @@ class _LoginPageState extends State<LoginPage> {
                                         children: [
                                           const Icon(
                                             Icons.grid_view_rounded,
-                                            color: darkBlue,
+                                            color: Colors.black,
                                           ),
                                           const SizedBox(width: 16),
                                           Expanded(
@@ -1214,7 +1214,7 @@ class _LoginPageState extends State<LoginPage> {
                                                 const Text(
                                                   'Agent Category',
                                                   style: TextStyle(
-                                                    color: darkBlue,
+                                                    color: Colors.black,
                                                     fontSize: 15,
                                                   ),
                                                 ),
@@ -1226,7 +1226,7 @@ class _LoginPageState extends State<LoginPage> {
                                                       ? 'Select Agent Category'
                                                       : categoryController.text,
                                                   style: const TextStyle(
-                                                    color: greyText,
+                                                    color: Colors.black,
                                                     fontSize: 14,
                                                   ),
                                                 ),
@@ -1235,7 +1235,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                           const Icon(
                                             Icons.keyboard_arrow_down,
-                                            color: darkBlue,
+                                            color: Colors.black,
                                           ),
                                         ],
                                       ),
