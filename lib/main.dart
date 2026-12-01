@@ -1534,57 +1534,18 @@ class AltrafloatBrand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: large ? 62 : 45,
-              height: large ? 62 : 45,
-              decoration: BoxDecoration(
-                color: blue,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: blue.withValues(alpha: .25),
-                    blurRadius: 12,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Icon(Icons.more_horiz, color: Colors.white, size: 34),
-                  Positioned(
-                    bottom: 4,
-                    left: 9,
-                    child: CustomPaint(
-                      size: const Size(14, 10),
-                      painter: _TrianglePainter(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: large ? 48 : 25,
-                  fontWeight: FontWeight.w900,
-                ),
-                children: const [
-                  TextSpan(text: 'Altra', style: TextStyle(color: darkBlue)),
-                  TextSpan(text: 'float', style: TextStyle(color: red)),
-                ],
-              ),
-            ),
-          ],
+        SizedBox(
+          height: large ? 180 : 58,
+          child: Image.asset(
+            "assets/images/altrafloat_full_logo.png",
+            fit: BoxFit.contain,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
-          'Agent & Liquidity Officer Communication',
+          "Agent & Liquidity Officer Communication",
           style: TextStyle(
             color: const Color(0xFF52749C),
             fontSize: large ? 17 : 12,
