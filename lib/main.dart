@@ -1587,7 +1587,7 @@ class AltrafloatBrand extends StatelessWidget {
           'Agent & Liquidity Officer Communication',
           style: TextStyle(
             color: const Color(0xFF52749C),
-            fontSize: large ? 17 : 10,
+            fontSize: large ? 17 : 12,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -2019,11 +2019,9 @@ class _AgentDashboardState extends State<AgentDashboard> {
     return AppBar(
       backgroundColor: const Color(0xFFF2F9FE),
       elevation: 0,
+      toolbarHeight: 76,
+      automaticallyImplyLeading: false,
       centerTitle: false,
-      leading: IconButton(
-        icon: const Icon(Icons.menu, color: darkBlue, size: 28),
-        onPressed: () {},
-      ),
       titleSpacing: 0,
       title: const AltrafloatBrand(),
       actions: [
@@ -3294,10 +3292,8 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF2F9FE),
         elevation: 0,
-        leading: IconButton(
-          onPressed: () {},
-          icon: const Icon(Icons.menu, color: darkBlue, size: 28),
-        ),
+        toolbarHeight: 76,
+        automaticallyImplyLeading: false,
         titleSpacing: 0,
         title: const AltrafloatBrand(),
         actions: [
