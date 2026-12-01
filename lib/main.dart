@@ -956,7 +956,7 @@ class _LoginPageState extends State<LoginPage> {
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           fontSize: 17,
-                                          color: greyText,
+                                          color: Colors.black,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -1266,7 +1266,7 @@ class _LoginPageState extends State<LoginPage> {
                                       labelText: 'Password',
                                       hintText: 'Enter your password',
                                       labelStyle: const TextStyle(
-                                        color: darkBlue,
+                                        color: Colors.black,
                                       ),
                                       border: InputBorder.none,
                                       contentPadding:
@@ -1510,7 +1510,7 @@ class _LoginField extends StatelessWidget {
           prefixIcon: Icon(icon, color: darkBlue),
           labelText: label,
           hintText: hint,
-          labelStyle: const TextStyle(color: darkBlue),
+          labelStyle: const TextStyle(color: Colors.black),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 18),
         ),
