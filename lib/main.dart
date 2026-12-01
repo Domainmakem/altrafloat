@@ -947,7 +947,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   ? 44
                                                   : 34,
                                           fontWeight: FontWeight.w800,
-                                          color: darkBlue,
+                                          color: Colors.black,
                                         ),
                                       ),
                                       const SizedBox(height: 6),
@@ -970,7 +970,7 @@ class _LoginPageState extends State<LoginPage> {
                                 Container(
                                   height: 64,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEAF6FF),
+                                    color: const Color(0xFFF0F0F0),
                                     borderRadius: BorderRadius.circular(34),
                                   ),
                                   child: Row(
@@ -992,8 +992,8 @@ class _LoginPageState extends State<LoginPage> {
                                                   isAgent
                                                       ? const LinearGradient(
                                                         colors: [
-                                                          Color(0xFF086BE0),
-                                                          Color(0xFF25A0F5),
+                                                          Colors.black,
+                                                          Colors.black,
                                                         ],
                                                       )
                                                       : null,
@@ -1003,10 +1003,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   isAgent
                                                       ? [
                                                         BoxShadow(
-                                                          color: blue
-                                                              .withValues(
-                                                                alpha: .25,
-                                                              ),
+                                                          color: Colors.black.withValues(alpha: .15),
                                                           blurRadius: 12,
                                                         ),
                                                       ]
@@ -1021,7 +1018,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   color:
                                                       isAgent
                                                           ? Colors.white
-                                                          : darkBlue,
+                                                          : Colors.black,
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Text(
@@ -1032,7 +1029,7 @@ class _LoginPageState extends State<LoginPage> {
                                                     color:
                                                         isAgent
                                                             ? Colors.white
-                                                            : darkBlue,
+                                                            : Colors.black,
                                                   ),
                                                 ),
                                               ],
@@ -1057,8 +1054,8 @@ class _LoginPageState extends State<LoginPage> {
                                                   !isAgent
                                                       ? const LinearGradient(
                                                         colors: [
-                                                          Color(0xFF086BE0),
-                                                          Color(0xFF25A0F5),
+                                                          Colors.black,
+                                                          Colors.black,
                                                         ],
                                                       )
                                                       : null,
@@ -1074,7 +1071,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   color:
                                                       !isAgent
                                                           ? Colors.white
-                                                          : darkBlue,
+                                                          : Colors.black,
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Flexible(
@@ -1089,7 +1086,7 @@ class _LoginPageState extends State<LoginPage> {
                                                       color:
                                                           !isAgent
                                                               ? Colors.white
-                                                              : darkBlue,
+                                                              : Colors.black,
                                                     ),
                                                   ),
                                                 ),
@@ -1302,13 +1299,13 @@ class _LoginPageState extends State<LoginPage> {
                                   child: ElevatedButton(
                                     onPressed: isLoggingIn ? null : login,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: blue,
+                                      backgroundColor: Colors.black,
                                       foregroundColor: Colors.white,
-                                      disabledBackgroundColor: blue.withValues(
+                                      disabledBackgroundColor: Colors.black.withValues(
                                         alpha: .55,
                                       ),
                                       elevation: 5,
-                                      shadowColor: blue.withValues(alpha: .35),
+                                      shadowColor: Colors.black.withValues(alpha: .35),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(18),
                                       ),
@@ -1355,7 +1352,7 @@ class _LoginPageState extends State<LoginPage> {
                                     child: const Text(
                                       'Forgot Password?',
                                       style: TextStyle(
-                                        color: blue,
+                                        color: Colors.black,
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -1431,7 +1428,7 @@ class _LoginPageState extends State<LoginPage> {
                                           TextSpan(
                                             text: 'Create Account',
                                             style: TextStyle(
-                                              color: blue,
+                                              color: Colors.black,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -1446,12 +1443,12 @@ class _LoginPageState extends State<LoginPage> {
                                 const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.lock, size: 20, color: blue),
+                                    Icon(Icons.lock, size: 20, color: Colors.black),
                                     SizedBox(width: 8),
                                     Text(
                                       'Secure  •  Reliable  •  Altrafloat',
                                       style: TextStyle(
-                                        color: blue,
+                                        color: Colors.black,
                                         fontSize: 15,
                                         fontWeight: FontWeight.w500,
                                       ),
