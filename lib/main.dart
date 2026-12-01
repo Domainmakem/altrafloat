@@ -85,6 +85,13 @@ class ProfileNotAuthorizedException implements Exception {}
 
 class ProfileAwaitingAuthorizationException implements Exception {}
 
+String _timeBasedGreeting() {
+  final hour = DateTime.now().hour;
+  if (hour < 12) return 'Good morning,';
+  if (hour < 17) return 'Good afternoon,';
+  return 'Good evening,';
+}
+
 class AppStorage {
   static const String _profileKey = 'altrafloat_profile';
   static const String _chatKey = 'altrafloat_chat_messages';
@@ -2331,8 +2338,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Good morning,',
+                Text(
+                  _timeBasedGreeting(),
                   style: TextStyle(color: darkText, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
@@ -3708,8 +3715,8 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Good morning,',
+                Text(
+                  _timeBasedGreeting(),
                   style: TextStyle(color: darkText, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
