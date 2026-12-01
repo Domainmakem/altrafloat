@@ -1557,28 +1557,6 @@ class AltrafloatBrand extends StatelessWidget {
   }
 }
 
-class _TrianglePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint =
-        Paint()
-          ..color = red
-          ..style = PaintingStyle.fill;
-
-    final path =
-        Path()
-          ..moveTo(0, 0)
-          ..lineTo(size.width, 0)
-          ..lineTo(0, size.height)
-          ..close();
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(CustomPainter oldDelegate) => false;
-}
-
 Widget _dashboardAccessPage(
   BuildContext context, {
   required String role,
