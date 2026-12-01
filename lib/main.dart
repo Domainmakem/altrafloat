@@ -914,9 +914,9 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       child: Column(
                         children: [
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           const AltrafloatBrand(large: true),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 12),
 
                           // LOGIN CARD
                           Container(
@@ -1531,24 +1531,49 @@ class AltrafloatBrand extends StatelessWidget {
 
   const AltrafloatBrand({super.key, this.large = false});
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: large ? 180 : 58,
+  Widget _symbol(double size) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.23),
+        child: Transform.scale(
+          scale: 1.22,
           child: Image.asset(
-            "assets/images/altrafloat_full_logo.png",
+            "assets/images/altrafloat_app_icon.png",
             fit: BoxFit.contain,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          "Agent & Liquidity Officer Communication",
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (large) {
+      return Center(child: _symbol(78));
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _symbol(38),
+        const SizedBox(height: 1),
+        const Text(
+          "AltraFloat",
           style: TextStyle(
-            color: const Color(0xFF52749C),
-            fontSize: large ? 17 : 12,
+            color: darkBlue,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 1),
+        const Text(
+          "Agent & Liquidity Officer Communication",
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF52749C),
+            fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -1958,9 +1983,9 @@ class _AgentDashboardState extends State<AgentDashboard> {
     return AppBar(
       backgroundColor: const Color(0xFFF2F9FE),
       elevation: 0,
-      toolbarHeight: 76,
+      toolbarHeight: 88,
       automaticallyImplyLeading: false,
-      centerTitle: false,
+      centerTitle: true,
       titleSpacing: 0,
       title: const AltrafloatBrand(),
       actions: [
@@ -3231,8 +3256,9 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF2F9FE),
         elevation: 0,
-        toolbarHeight: 76,
+        toolbarHeight: 88,
         automaticallyImplyLeading: false,
+        centerTitle: true,
         titleSpacing: 0,
         title: const AltrafloatBrand(),
         actions: [
