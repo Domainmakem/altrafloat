@@ -66,12 +66,12 @@ beforeEach(async () => {
       uid: AGENT_UID,
       username: 'Test Agent',
       role: 'Agent',
-      id: 'G7123456',
+      id: 'A12345678',
       category: 'Test',
       authorized: false,
     });
 
-    await setDoc(doc(db, 'registrationIds', 'G7123456'), {
+    await setDoc(doc(db, 'registrationIds', 'A12345678'), {
       uid: AGENT_UID,
       role: 'Agent',
     });
@@ -94,12 +94,12 @@ beforeEach(async () => {
       uid: OTHER_AGENT_UID,
       username: 'Other Agent',
       role: 'Agent',
-      id: 'G7123457',
+      id: 'B12345678',
       category: 'Test',
       authorized: false,
     });
 
-    await setDoc(doc(db, 'registrationIds', 'G7123457'), {
+    await setDoc(doc(db, 'registrationIds', 'B12345678'), {
       uid: OTHER_AGENT_UID,
       role: 'Agent',
     });
@@ -531,7 +531,7 @@ test('Agent creates a request and notifies the Liquidity Officer atomically', as
   batch.set(doc(db, 'requests', requestId), {
     agentUid: AGENT_UID,
     agentName: 'Test Agent',
-    agentId: 'G7123456',
+    agentId: 'A12345678',
     loUid: LO_UID,
     loName: 'Test Officer',
     loId: 'S0123456',

@@ -8,7 +8,7 @@ service cloud.firestore {
 
     function validRegistrationId(role, registrationId) {
       return (role == 'Agent'
-          && registrationId.matches('^G7[0-9]{6,7}$'))
+          && registrationId.matches('^[A-Z][0-9]{1,8}$'))
         || (role == 'Liquidity Officer'
           && registrationId.matches('^(S0|C0)[0-9]{6,7}$'));
     }
