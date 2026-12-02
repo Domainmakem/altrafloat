@@ -947,7 +947,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   ? 44
                                                   : 34,
                                           fontWeight: FontWeight.w800,
-                                          color: darkBlue,
+                                          color: Colors.black,
                                         ),
                                       ),
                                       const SizedBox(height: 6),
@@ -956,7 +956,7 @@ class _LoginPageState extends State<LoginPage> {
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           fontSize: 17,
-                                          color: greyText,
+                                          color: Colors.black,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
@@ -970,7 +970,7 @@ class _LoginPageState extends State<LoginPage> {
                                 Container(
                                   height: 64,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEAF6FF),
+                                    color: const Color(0xFFF0F0F0),
                                     borderRadius: BorderRadius.circular(34),
                                   ),
                                   child: Row(
@@ -992,8 +992,8 @@ class _LoginPageState extends State<LoginPage> {
                                                   isAgent
                                                       ? const LinearGradient(
                                                         colors: [
-                                                          Color(0xFF086BE0),
-                                                          Color(0xFF25A0F5),
+                                                          Colors.black,
+                                                          Colors.black,
                                                         ],
                                                       )
                                                       : null,
@@ -1003,10 +1003,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   isAgent
                                                       ? [
                                                         BoxShadow(
-                                                          color: blue
-                                                              .withValues(
-                                                                alpha: .25,
-                                                              ),
+                                                          color: Colors.black.withValues(alpha: .15),
                                                           blurRadius: 12,
                                                         ),
                                                       ]
@@ -1021,7 +1018,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   color:
                                                       isAgent
                                                           ? Colors.white
-                                                          : darkBlue,
+                                                          : Colors.black,
                                                 ),
                                                 const SizedBox(width: 10),
                                                 Text(
@@ -1032,7 +1029,7 @@ class _LoginPageState extends State<LoginPage> {
                                                     color:
                                                         isAgent
                                                             ? Colors.white
-                                                            : darkBlue,
+                                                            : Colors.black,
                                                   ),
                                                 ),
                                               ],
@@ -1057,8 +1054,8 @@ class _LoginPageState extends State<LoginPage> {
                                                   !isAgent
                                                       ? const LinearGradient(
                                                         colors: [
-                                                          Color(0xFF086BE0),
-                                                          Color(0xFF25A0F5),
+                                                          Colors.black,
+                                                          Colors.black,
                                                         ],
                                                       )
                                                       : null,
@@ -1074,7 +1071,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   color:
                                                       !isAgent
                                                           ? Colors.white
-                                                          : darkBlue,
+                                                          : Colors.black,
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Flexible(
@@ -1089,7 +1086,7 @@ class _LoginPageState extends State<LoginPage> {
                                                       color:
                                                           !isAgent
                                                               ? Colors.white
-                                                              : darkBlue,
+                                                              : Colors.black,
                                                     ),
                                                   ),
                                                 ),
@@ -1159,7 +1156,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   style: TextStyle(
                                                     fontSize: 20,
                                                     fontWeight: FontWeight.bold,
-                                                    color: darkBlue,
+                                                    color: Colors.black,
                                                   ),
                                                 ),
                                                 const SizedBox(height: 10),
@@ -1172,7 +1169,7 @@ class _LoginPageState extends State<LoginPage> {
                                                   ListTile(
                                                     leading: const Icon(
                                                       Icons.grid_view_rounded,
-                                                      color: blue,
+                                                      color: Colors.black,
                                                     ),
                                                     title: Text(category),
                                                     onTap: () {
@@ -1206,7 +1203,7 @@ class _LoginPageState extends State<LoginPage> {
                                         children: [
                                           const Icon(
                                             Icons.grid_view_rounded,
-                                            color: darkBlue,
+                                            color: Colors.black,
                                           ),
                                           const SizedBox(width: 16),
                                           Expanded(
@@ -1217,7 +1214,7 @@ class _LoginPageState extends State<LoginPage> {
                                                 const Text(
                                                   'Agent Category',
                                                   style: TextStyle(
-                                                    color: darkBlue,
+                                                    color: Colors.black,
                                                     fontSize: 15,
                                                   ),
                                                 ),
@@ -1229,7 +1226,7 @@ class _LoginPageState extends State<LoginPage> {
                                                       ? 'Select Agent Category'
                                                       : categoryController.text,
                                                   style: const TextStyle(
-                                                    color: greyText,
+                                                    color: Colors.black,
                                                     fontSize: 14,
                                                   ),
                                                 ),
@@ -1238,7 +1235,7 @@ class _LoginPageState extends State<LoginPage> {
                                           ),
                                           const Icon(
                                             Icons.keyboard_arrow_down,
-                                            color: darkBlue,
+                                            color: Colors.black,
                                           ),
                                         ],
                                       ),
@@ -1264,12 +1261,12 @@ class _LoginPageState extends State<LoginPage> {
                                     decoration: InputDecoration(
                                       prefixIcon: const Icon(
                                         Icons.lock_outline,
-                                        color: darkBlue,
+                                        color: Colors.black,
                                       ),
                                       labelText: 'Password',
                                       hintText: 'Enter your password',
                                       labelStyle: const TextStyle(
-                                        color: darkBlue,
+                                        color: Colors.black,
                                       ),
                                       border: InputBorder.none,
                                       contentPadding:
@@ -1302,13 +1299,13 @@ class _LoginPageState extends State<LoginPage> {
                                   child: ElevatedButton(
                                     onPressed: isLoggingIn ? null : login,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: blue,
+                                      backgroundColor: Colors.black,
                                       foregroundColor: Colors.white,
-                                      disabledBackgroundColor: blue.withValues(
+                                      disabledBackgroundColor: Colors.black.withValues(
                                         alpha: .55,
                                       ),
                                       elevation: 5,
-                                      shadowColor: blue.withValues(alpha: .35),
+                                      shadowColor: Colors.black.withValues(alpha: .35),
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(18),
                                       ),
@@ -1355,7 +1352,7 @@ class _LoginPageState extends State<LoginPage> {
                                     child: const Text(
                                       'Forgot Password?',
                                       style: TextStyle(
-                                        color: blue,
+                                        color: Colors.black,
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -1431,7 +1428,7 @@ class _LoginPageState extends State<LoginPage> {
                                           TextSpan(
                                             text: 'Create Account',
                                             style: TextStyle(
-                                              color: blue,
+                                              color: Colors.black,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -1446,12 +1443,12 @@ class _LoginPageState extends State<LoginPage> {
                                 const Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.lock, size: 20, color: blue),
+                                    Icon(Icons.lock, size: 20, color: Colors.black),
                                     SizedBox(width: 8),
                                     Text(
                                       'Secure  •  Reliable  •  Altrafloat',
                                       style: TextStyle(
-                                        color: blue,
+                                        color: Colors.black,
                                         fontSize: 15,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -1510,10 +1507,10 @@ class _LoginField extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: keyboardType == TextInputType.emailAddress,
         decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: darkBlue),
+          prefixIcon: Icon(icon, color: Colors.black),
           labelText: label,
           hintText: hint,
-          labelStyle: const TextStyle(color: darkBlue),
+          labelStyle: const TextStyle(color: Colors.black),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 18),
         ),
@@ -1562,7 +1559,7 @@ class AltrafloatBrand extends StatelessWidget {
         const Text(
           "AltraFloat",
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
@@ -1572,7 +1569,7 @@ class AltrafloatBrand extends StatelessWidget {
           "Agent & Liquidity Officer Communication",
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF52749C),
+            color: Colors.black,
             fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
@@ -1949,7 +1946,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F9FE),
+      backgroundColor: Colors.white,
       appBar: _dashboardAppBar(
         context,
         role: (profile['role'] ?? 'AGENT').toUpperCase(),
@@ -1981,7 +1978,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
     required VoidCallback onNotifications,
   }) {
     return AppBar(
-      backgroundColor: const Color(0xFFF2F9FE),
+      backgroundColor: Colors.white,
       elevation: 0,
       toolbarHeight: 88,
       automaticallyImplyLeading: false,
@@ -1989,21 +1986,21 @@ class _AgentDashboardState extends State<AgentDashboard> {
       titleSpacing: 0,
       title: const AltrafloatBrand(),
       actions: [
-        IconButton(
+        NotificationBell(
+          recipientUid: FirebaseAuth.instance.currentUser?.uid,
           onPressed: onNotifications,
-          icon: const Icon(Icons.notifications_none, color: darkBlue, size: 28),
         ),
         IconButton(
           onPressed: _confirmLogout,
-          icon: const Icon(Icons.logout, color: darkBlue, size: 26),
+          icon: const Icon(Icons.logout, color: Colors.black, size: 26),
           tooltip: 'Logout',
         ),
         IconButton(
           onPressed: onProfile,
           icon: const CircleAvatar(
             radius: 18,
-            backgroundColor: Color(0xFFDDF0FF),
-            child: Icon(Icons.person, color: darkBlue),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.person, color: Colors.black),
           ),
         ),
         const SizedBox(width: 5),
@@ -2018,7 +2015,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
         const Text(
           'My Requests',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -2048,7 +2045,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                         Text(
                           request['type']?.toString() ?? 'Request',
                           style: const TextStyle(
-                            color: darkBlue,
+                            color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
@@ -2077,14 +2074,14 @@ class _AgentDashboardState extends State<AgentDashboard> {
                   if (request['status'] == 'accepted')
                     IconButton(
                       tooltip: 'Open Chat',
-                      icon: const Icon(Icons.chat_bubble_outline, color: blue),
+                      icon: const Icon(Icons.chat_bubble_outline, color: Colors.black),
                       onPressed: () => _openConversationForRequest(request),
                     ),
                   if (request['status'] == 'pending')
                     IconButton(
                       tooltip: 'Cancel request',
                       onPressed: () => _cancelRequest(request),
-                      icon: const Icon(Icons.cancel_outlined, color: red),
+                      icon: const Icon(Icons.cancel_outlined, color: Colors.black),
                     ),
                 ],
               ),
@@ -2104,7 +2101,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
         const Text(
           'Conversations',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -2122,7 +2119,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                   Text(
                     'No active conversations',
                     style: TextStyle(
-                      color: darkBlue,
+                      color: Colors.black,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -2167,7 +2164,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                               request['loName']?.toString() ??
                                   'Liquidity Officer',
                               style: const TextStyle(
-                                color: darkBlue,
+                                color: Colors.black,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
                               ),
@@ -2185,7 +2182,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                       ),
                       IconButton(
                         tooltip: 'Open Chat',
-                        icon: const Icon(Icons.chat, color: blue),
+                        icon: const Icon(Icons.chat, color: Colors.black),
                         onPressed: () => _openConversationForRequest(request),
                       ),
                     ],
@@ -2205,7 +2202,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
         const Text(
           'More',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -2213,8 +2210,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
         const SizedBox(height: 16),
         ListTile(
           leading: const CircleAvatar(
-            backgroundColor: Color(0xFFE7F5FF),
-            child: Icon(Icons.person, color: blue),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.person, color: Colors.black),
           ),
           title: const Text('Profile Details'),
           subtitle: Text(profile['username'] ?? 'Altrafloat User'),
@@ -2222,8 +2219,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
         ),
         ListTile(
           leading: const CircleAvatar(
-            backgroundColor: Color(0xFFE7F5FF),
-            child: Icon(Icons.settings, color: blue),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.settings, color: Colors.black),
           ),
           title: const Text('Settings'),
           subtitle: const Text('Notifications and preferences'),
@@ -2231,8 +2228,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
         ),
         ListTile(
           leading: const CircleAvatar(
-            backgroundColor: Color(0xFFFFF0F0),
-            child: Icon(Icons.logout, color: red),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.logout, color: Colors.black),
           ),
           title: const Text('Logout'),
           onTap: _confirmLogout,
@@ -2302,13 +2299,13 @@ class _AgentDashboardState extends State<AgentDashboard> {
               children: [
                 Text(
                   _timeBasedGreeting(),
-                  style: TextStyle(color: darkText, fontSize: 13),
+                  style: TextStyle(color: Colors.black, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   username,
                   style: const TextStyle(
-                    color: darkBlue,
+                    color: Colors.black,
                     fontSize: 21,
                     fontWeight: FontWeight.w800,
                   ),
@@ -2322,13 +2319,13 @@ class _AgentDashboardState extends State<AgentDashboard> {
                   children: [
                     const Icon(
                       Icons.workspace_premium,
-                      color: darkBlue,
+                      color: Colors.black,
                       size: 16,
                     ),
                     const SizedBox(width: 5),
                     Text(
                       category,
-                      style: const TextStyle(color: darkBlue, fontSize: 11),
+                      style: const TextStyle(color: Colors.black, fontSize: 11),
                     ),
                   ],
                 ),
@@ -2338,7 +2335,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
             decoration: BoxDecoration(
-              color: red,
+              color: Colors.black,
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
@@ -2359,7 +2356,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       decoration: BoxDecoration(
-        color: const Color(0xFFDDF2FF),
+        color: const Color(0xFFF2F2F2),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -2371,7 +2368,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
               color: Colors.white,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.groups, color: blue, size: 28),
+            child: const Icon(Icons.groups, color: Colors.black, size: 28),
           ),
           const SizedBox(width: 13),
           Expanded(
@@ -2381,7 +2378,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                 const Text(
                   'Available Liquidity Officers',
                   style: TextStyle(
-                    color: darkBlue,
+                    color: Colors.black,
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
                   ),
@@ -2392,7 +2389,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                     Text(
                       '${availableOfficers.length}',
                       style: TextStyle(
-                        color: darkBlue,
+                        color: Colors.black,
                         fontSize: 25,
                         fontWeight: FontWeight.w800,
                       ),
@@ -2416,7 +2413,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: darkBlue),
+          const Icon(Icons.chevron_right, color: Colors.black),
         ],
       ),
     );
@@ -2429,7 +2426,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
       child: ElevatedButton(
         onPressed: availableOfficers.isEmpty ? null : _openNewRequestDialog,
         style: ElevatedButton.styleFrom(
-          backgroundColor: red,
+          backgroundColor: Colors.black,
           foregroundColor: Colors.white,
           elevation: 3,
           shape: RoundedRectangleBorder(
@@ -2497,17 +2494,17 @@ class _AgentDashboardState extends State<AgentDashboard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: const Color(0xFFD9EAF5)),
+        border: Border.all(color: const Color(0xFFE0E0E0)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, color: blue, size: 27),
+          Icon(icon, color: Colors.black, size: 27),
           const SizedBox(height: 6),
           Text(
             title,
             style: const TextStyle(
-              color: darkBlue,
+              color: Colors.black,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -2523,7 +2520,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
         Text(
           title,
           style: const TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 17,
             fontWeight: FontWeight.w800,
           ),
@@ -2532,12 +2529,12 @@ class _AgentDashboardState extends State<AgentDashboard> {
         Text(
           action,
           style: const TextStyle(
-            color: blue,
+            color: Colors.black,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),
         ),
-        const Icon(Icons.chevron_right, color: blue, size: 17),
+        const Icon(Icons.chevron_right, color: Colors.black, size: 17),
       ],
     );
   }
@@ -2562,7 +2559,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                     Text(
                       name,
                       style: const TextStyle(
-                        color: darkBlue,
+                        color: Colors.black,
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
@@ -2574,7 +2571,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: blue,
+                        color: Colors.black,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: const Text(
@@ -2607,7 +2604,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
             child: ElevatedButton(
               onPressed: () => _openNewRequestDialog(selectedOfficer: officer),
               style: ElevatedButton.styleFrom(
-                backgroundColor: blue,
+                backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 shape: RoundedRectangleBorder(
@@ -2620,7 +2617,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
               ),
             ),
           ),
-          const Icon(Icons.chevron_right, color: blue, size: 20),
+          const Icon(Icons.chevron_right, color: Colors.black, size: 20),
         ],
       ),
     );
@@ -2636,7 +2633,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
               const Text(
                 'Request Overview',
                 style: TextStyle(
-                  color: darkBlue,
+                  color: Colors.black,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
@@ -2645,12 +2642,12 @@ class _AgentDashboardState extends State<AgentDashboard> {
               const Text(
                 'View Details',
                 style: TextStyle(
-                  color: blue,
+                  color: Colors.black,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const Icon(Icons.chevron_right, color: blue, size: 16),
+              const Icon(Icons.chevron_right, color: Colors.black, size: 16),
             ],
           ),
           const SizedBox(height: 15),
@@ -2674,7 +2671,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
                 Icons.cancel_outlined,
                 '$_requestCountDeclined',
                 'Declined',
-                red,
+                Colors.red,
               ),
               _verticalDivider(),
               _stat(
@@ -2723,7 +2720,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
   }
 
   Widget _verticalDivider() {
-    return Container(height: 52, width: 1, color: const Color(0xFFD7E8F3));
+    return Container(height: 52, width: 1, color: const Color(0xFFE0E0E0));
   }
 
   Widget _whiteCard({
@@ -2738,7 +2735,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF7DB5D8).withValues(alpha: .10),
+            color: const Color(0xFF000000).withValues(alpha: .10),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -2770,8 +2767,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
 
   NavigationDestination _navItem(IconData icon, String label) {
     return NavigationDestination(
-      icon: Icon(icon, color: const Color(0xFF70A1C5)),
-      selectedIcon: Icon(icon, color: red),
+      icon: Icon(icon, color: Colors.black),
+      selectedIcon: Icon(icon, color: Colors.black),
       label: label,
     );
   }
@@ -3175,7 +3172,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
               onPressed:
                   () => Navigator.pop(context, reasonController.text.trim()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: red,
+                backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
               ),
               child: const Text('Decline'),
@@ -3252,9 +3249,9 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F9FE),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF2F9FE),
+        backgroundColor: Colors.white,
         elevation: 0,
         toolbarHeight: 88,
         automaticallyImplyLeading: false,
@@ -3262,25 +3259,21 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         titleSpacing: 0,
         title: const AltrafloatBrand(),
         actions: [
-          IconButton(
+          NotificationBell(
+            recipientUid: FirebaseAuth.instance.currentUser?.uid,
             onPressed: _openNotificationsPage,
-            icon: const Icon(
-              Icons.notifications_none,
-              color: darkBlue,
-              size: 28,
-            ),
           ),
           IconButton(
             onPressed: _confirmLogout,
-            icon: const Icon(Icons.logout, color: darkBlue, size: 26),
+            icon: const Icon(Icons.logout, color: Colors.black, size: 26),
             tooltip: 'Logout',
           ),
           IconButton(
             onPressed: _openProfilePage,
             icon: const CircleAvatar(
               radius: 18,
-              backgroundColor: Color(0xFFDDF0FF),
-              child: Icon(Icons.person, color: darkBlue),
+              backgroundColor: Color(0xFFF2F2F2),
+              child: Icon(Icons.person, color: Colors.black),
             ),
           ),
           const SizedBox(width: 5),
@@ -3306,7 +3299,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         const Text(
           'Incoming Requests',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -3338,7 +3331,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         const Text(
           'History',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -3368,7 +3361,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                         Text(
                           request['type']?.toString() ?? 'Request',
                           style: const TextStyle(
-                            color: darkBlue,
+                            color: Colors.black,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
@@ -3398,7 +3391,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                   if (request['status'] == 'accepted')
                     IconButton(
                       tooltip: 'Open Chat',
-                      icon: const Icon(Icons.chat_bubble_outline, color: blue),
+                      icon: const Icon(Icons.chat_bubble_outline, color: Colors.black),
                       onPressed: () => _openConversationForRequest(request),
                     ),
                 ],
@@ -3419,7 +3412,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         const Text(
           'Conversations',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -3437,7 +3430,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                   Text(
                     'No active conversations',
                     style: TextStyle(
-                      color: darkBlue,
+                      color: Colors.black,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
@@ -3482,7 +3475,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                             Text(
                               request['agentName']?.toString() ?? 'Agent',
                               style: const TextStyle(
-                                color: darkBlue,
+                                color: Colors.black,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
                               ),
@@ -3500,7 +3493,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                       ),
                       IconButton(
                         tooltip: 'Open Chat',
-                        icon: const Icon(Icons.chat, color: blue),
+                        icon: const Icon(Icons.chat, color: Colors.black),
                         onPressed: () => _openConversationForRequest(request),
                       ),
                     ],
@@ -3520,7 +3513,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         const Text(
           'More',
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 24,
             fontWeight: FontWeight.w800,
           ),
@@ -3528,8 +3521,8 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         const SizedBox(height: 16),
         ListTile(
           leading: const CircleAvatar(
-            backgroundColor: Color(0xFFE7F5FF),
-            child: Icon(Icons.person, color: blue),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.person, color: Colors.black),
           ),
           title: const Text('Profile Details'),
           subtitle: Text(profile['username'] ?? 'Liquidity Officer'),
@@ -3537,8 +3530,8 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         ),
         ListTile(
           leading: const CircleAvatar(
-            backgroundColor: Color(0xFFE7F5FF),
-            child: Icon(Icons.settings, color: blue),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.settings, color: Colors.black),
           ),
           title: const Text('L.O. Settings'),
           subtitle: const Text('Security and notifications'),
@@ -3546,8 +3539,8 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         ),
         ListTile(
           leading: const CircleAvatar(
-            backgroundColor: Color(0xFFFFF0F0),
-            child: Icon(Icons.logout, color: red),
+            backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.logout, color: Colors.black),
           ),
           title: const Text('Logout'),
           onTap: _confirmLogout,
@@ -3577,7 +3570,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
               const Text(
                 'Incoming Agent Requests',
                 style: TextStyle(
-                  color: darkBlue,
+                  color: Colors.black,
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
                 ),
@@ -3587,7 +3580,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                 width: 23,
                 height: 23,
                 decoration: const BoxDecoration(
-                  color: red,
+                  color: Colors.black,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -3607,7 +3600,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                 child: const Text(
                   'View All',
                   style: TextStyle(
-                    color: blue,
+                    color: Colors.black,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -3634,12 +3627,12 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
             decoration: BoxDecoration(
-              color: const Color(0xFFDFF4FF),
+              color: const Color(0xFFF2F2F2),
               borderRadius: BorderRadius.circular(17),
             ),
             child: Row(
               children: [
-                const Icon(Icons.groups, color: blue, size: 25),
+                const Icon(Icons.groups, color: Colors.black, size: 25),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
@@ -3647,13 +3640,13 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                         ? 'You are online and available\nto respond to agent requests.'
                         : 'You are currently offline.\nToggle on to receive requests.',
                     style: const TextStyle(
-                      color: darkBlue,
+                      color: Colors.black,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: blue),
+                const Icon(Icons.chevron_right, color: Colors.black),
               ],
             ),
           ),
@@ -3678,13 +3671,13 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
               children: [
                 Text(
                   _timeBasedGreeting(),
-                  style: TextStyle(color: darkText, fontSize: 13),
+                  style: TextStyle(color: Colors.black, fontSize: 13),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   username,
                   style: const TextStyle(
-                    color: darkBlue,
+                    color: Colors.black,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                   ),
@@ -3718,7 +3711,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
             width: 90,
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
             decoration: BoxDecoration(
-              color: blue,
+              color: Colors.black,
               borderRadius: BorderRadius.circular(17),
             ),
             child: const Text(
@@ -3745,7 +3738,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
             height: 94,
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFEEF0),
+              color: const Color(0xFFF2F2F2),
               borderRadius: BorderRadius.circular(17),
             ),
             child: Row(
@@ -3754,7 +3747,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                   width: 42,
                   height: 42,
                   decoration: const BoxDecoration(
-                    color: red,
+                    color: Colors.black,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.inbox, color: Colors.white, size: 23),
@@ -3768,7 +3761,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                       const Text(
                         'Incoming Requests',
                         style: TextStyle(
-                          color: darkBlue,
+                          color: Colors.black,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                         ),
@@ -3777,7 +3770,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                       Text(
                         '${requests.where((request) => (request['status'] ?? 'pending') == 'pending').length}',
                         style: const TextStyle(
-                          color: darkBlue,
+                          color: Colors.black,
                           fontSize: 25,
                           fontWeight: FontWeight.w800,
                         ),
@@ -3785,7 +3778,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: darkBlue),
+                const Icon(Icons.chevron_right, color: Colors.black),
               ],
             ),
           ),
@@ -3796,7 +3789,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
             height: 94,
             padding: const EdgeInsets.all(13),
             decoration: BoxDecoration(
-              color: const Color(0xFFE7F5FF),
+              color: const Color(0xFFF2F2F2),
               borderRadius: BorderRadius.circular(17),
             ),
             child: Row(
@@ -3808,7 +3801,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                     color: Colors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.access_time, color: blue, size: 27),
+                  child: const Icon(Icons.access_time, color: Colors.black, size: 27),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -3819,7 +3812,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                       const Text(
                         'Online',
                         style: TextStyle(
-                          color: darkBlue,
+                          color: Colors.black,
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                         ),
@@ -3834,7 +3827,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                           const Flexible(
                             child: Text(
                               'Available',
-                              style: TextStyle(color: darkBlue, fontSize: 10),
+                              style: TextStyle(color: Colors.black, fontSize: 10),
                             ),
                           ),
                         ],
@@ -3874,7 +3867,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                       TextSpan(
                         text: request['name']?.toString() ?? 'Agent',
                         style: const TextStyle(
-                          color: darkBlue,
+                          color: Colors.black,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -3907,7 +3900,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
               Text(
                 request['amount']?.toString() ?? '',
                 style: const TextStyle(
-                  color: darkBlue,
+                  color: Colors.black,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
@@ -3926,7 +3919,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
             child: ElevatedButton(
               onPressed: () => _acceptRequest(request),
               style: ElevatedButton.styleFrom(
-                backgroundColor: blue,
+                backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
@@ -3946,7 +3939,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
             child: ElevatedButton(
               onPressed: () => _declineRequest(request),
               style: ElevatedButton.styleFrom(
-                backgroundColor: red,
+                backgroundColor: Colors.black,
                 foregroundColor: Colors.white,
                 padding: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(
@@ -3976,7 +3969,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF7DB5D8).withValues(alpha: .10),
+            color: const Color(0xFF000000).withValues(alpha: .10),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -4003,28 +3996,28 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
       },
       destinations: [
         NavigationDestination(
-          icon: const Icon(Icons.home, color: Color(0xFF70A1C5)),
-          selectedIcon: const Icon(Icons.home, color: red),
+          icon: const Icon(Icons.home, color: Colors.black),
+          selectedIcon: const Icon(Icons.home, color: Colors.black),
           label: 'Home',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.description, color: Color(0xFF70A1C5)),
-          selectedIcon: const Icon(Icons.description, color: red),
+          icon: const Icon(Icons.description, color: Colors.black),
+          selectedIcon: const Icon(Icons.description, color: Colors.black),
           label: 'Requests',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.access_time, color: Color(0xFF70A1C5)),
-          selectedIcon: const Icon(Icons.access_time, color: red),
+          icon: const Icon(Icons.access_time, color: Colors.black),
+          selectedIcon: const Icon(Icons.access_time, color: Colors.black),
           label: 'History',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.chat_bubble, color: Color(0xFF70A1C5)),
-          selectedIcon: const Icon(Icons.chat_bubble, color: red),
+          icon: const Icon(Icons.chat_bubble, color: Colors.black),
+          selectedIcon: const Icon(Icons.chat_bubble, color: Colors.black),
           label: 'Chat',
         ),
         NavigationDestination(
-          icon: const Icon(Icons.more_horiz, color: Color(0xFF70A1C5)),
-          selectedIcon: const Icon(Icons.more_horiz, color: red),
+          icon: const Icon(Icons.more_horiz, color: Colors.black),
+          selectedIcon: const Icon(Icons.more_horiz, color: Colors.black),
           label: 'More',
         ),
       ],
@@ -4056,13 +4049,13 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                 const SizedBox(height: 20),
                 ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE7F5FF),
-                    child: Icon(Icons.settings, color: blue),
+                    backgroundColor: Color(0xFFF2F2F2),
+                    child: Icon(Icons.settings, color: Colors.black),
                   ),
                   title: const Text(
                     'L.O. Settings',
                     style: TextStyle(
-                      color: darkBlue,
+                      color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -4074,13 +4067,13 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                 ),
                 ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFE7F5FF),
-                    child: Icon(Icons.person, color: blue),
+                    backgroundColor: Color(0xFFF2F2F2),
+                    child: Icon(Icons.person, color: Colors.black),
                   ),
                   title: const Text(
                     'Profile Details',
                     style: TextStyle(
-                      color: darkBlue,
+                      color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -4092,13 +4085,13 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                 ),
                 ListTile(
                   leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFF0F0),
-                    child: Icon(Icons.logout, color: red),
+                    backgroundColor: Color(0xFFF2F2F2),
+                    child: Icon(Icons.logout, color: Colors.black),
                   ),
                   title: const Text(
                     'Logout',
                     style: TextStyle(
-                      color: darkBlue,
+                      color: Colors.black,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -4146,7 +4139,7 @@ class _Avatar extends StatelessWidget {
         child: Text(
           letter,
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: size * .38,
             fontWeight: FontWeight.w800,
           ),
@@ -4175,7 +4168,7 @@ class _ProfileDetailsPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profile Details'),
-        backgroundColor: const Color(0xFFF2F9FE),
+        backgroundColor: Colors.white,
       ),
       body: Padding(
         padding: const EdgeInsets.all(20),
@@ -4184,11 +4177,11 @@ class _ProfileDetailsPage extends StatelessWidget {
             const SizedBox(height: 10),
             CircleAvatar(
               radius: 42,
-              backgroundColor: const Color(0xFFE7F5FF),
+              backgroundColor: const Color(0xFFF2F2F2),
               child: Text(
                 username.isNotEmpty ? username[0].toUpperCase() : 'A',
                 style: const TextStyle(
-                  color: darkBlue,
+                  color: Colors.black,
                   fontSize: 30,
                   fontWeight: FontWeight.w800,
                 ),
@@ -4222,7 +4215,7 @@ class _ProfileField extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD9EAF5)),
+        border: Border.all(color: const Color(0xFFD9D9D9)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4239,7 +4232,7 @@ class _ProfileField extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              color: darkBlue,
+              color: Colors.black,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -4272,7 +4265,7 @@ class _SettingsPageState extends State<_SettingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: const Color(0xFFF2F9FE),
+        backgroundColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -4282,18 +4275,20 @@ class _SettingsPageState extends State<_SettingsPage> {
             onChanged: (value) => setState(() => notificationsEnabled = value),
             title: const Text('Push notifications'),
             subtitle: const Text('Receive request and message alerts'),
-            activeThumbColor: blue,
+            activeThumbColor: Colors.black,
+            activeTrackColor: Colors.black,
           ),
           SwitchListTile(
             value: soundEnabled,
             onChanged: (value) => setState(() => soundEnabled = value),
             title: const Text('Sound alerts'),
             subtitle: const Text('Play sound for new notifications'),
-            activeThumbColor: blue,
+            activeThumbColor: Colors.black,
+            activeTrackColor: Colors.black,
           ),
           const SizedBox(height: 16),
           ListTile(
-            leading: const Icon(Icons.lock_outline, color: blue),
+            leading: const Icon(Icons.lock_outline, color: Colors.black),
             title: const Text('Change password'),
             onTap: () async {
               final currentUser = FirebaseAuth.instance.currentUser;
@@ -4363,7 +4358,7 @@ class _SettingsPageState extends State<_SettingsPage> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.shield_outlined, color: blue),
+            leading: const Icon(Icons.shield_outlined, color: Colors.black),
             title: const Text('Privacy & security'),
             subtitle: const Text('Privacy Policy and Terms & Conditions'),
             trailing: const Icon(Icons.chevron_right),
@@ -4394,7 +4389,7 @@ class _SettingsPageState extends State<_SettingsPage> {
             icon: const Icon(Icons.save),
             label: const Text('Save settings'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: blue,
+              backgroundColor: Colors.black,
               foregroundColor: Colors.white,
             ),
           ),
@@ -4858,16 +4853,86 @@ class _ChatPageState extends State<ChatPage> {
   }
 }
 
+class NotificationBell extends StatelessWidget {
+  final String? recipientUid;
+  final VoidCallback onPressed;
+
+  const NotificationBell({
+    super.key,
+    required this.recipientUid,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = recipientUid;
+
+    return StreamBuilder<int>(
+      stream: uid == null
+          ? null
+          : NotificationService.instance.watchUnreadCount(uid),
+      builder: (context, snapshot) {
+        final count = snapshot.data ?? 0;
+
+        return IconButton(
+          onPressed: onPressed,
+          tooltip: count > 0
+              ? '$count unread notifications'
+              : 'Notifications',
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(
+                Icons.notifications_none,
+                color: Colors.black,
+                size: 28,
+              ),
+              if (count > 0)
+                Positioned(
+                  top: -7,
+                  right: -9,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.black,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      count > 99 ? '99+' : count.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
 class NotificationListPage extends StatelessWidget {
   const NotificationListPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F9FE),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text('Notifications'),
-        backgroundColor: const Color(0xFFF2F9FE),
+        backgroundColor: Colors.white,
       ),
       body: SafeArea(
         child: StreamBuilder<User?>(
@@ -4879,7 +4944,7 @@ class NotificationListPage extends StatelessWidget {
               );
             }
             if (authSnapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: CircularProgressIndicator(color: Colors.black));
             }
 
             final user = authSnapshot.data;
@@ -4949,7 +5014,7 @@ class _RecipientNotificationListState
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: CircularProgressIndicator(color: Colors.black));
         }
 
         final notifications = snapshot.data ?? const <AppNotification>[];
@@ -4974,12 +5039,12 @@ class _RecipientNotificationListState
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isUnread ? const Color(0xFFEAF5FC) : Colors.white,
+                  color: isUnread ? const Color(0xFFF2F2F2) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isUnread
-                        ? const Color(0xFF4FC3F7)
-                        : const Color(0xFFD9EAF5),
+                        ? const Color(0xFFD9D9D9)
+                        : const Color(0xFFD9D9D9),
                   ),
                 ),
                 child: Column(
@@ -4991,7 +5056,7 @@ class _RecipientNotificationListState
                           child: Text(
                             notification.title,
                             style: const TextStyle(
-                              color: darkBlue,
+                              color: Colors.black,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
@@ -5001,7 +5066,7 @@ class _RecipientNotificationListState
                           const Text(
                             'NEW',
                             style: TextStyle(
-                              color: Color(0xFF0277BD),
+                              color: Colors.black,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
@@ -5029,7 +5094,7 @@ class _RecipientNotificationListState
                       const Text(
                         'Tap to mark as read',
                         style: TextStyle(
-                          color: Color(0xFF0277BD),
+                          color: Colors.black,
                           fontSize: 12,
                         ),
                       ),
