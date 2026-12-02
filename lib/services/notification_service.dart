@@ -81,6 +81,14 @@ class NotificationService {
         });
   }
 
+  Stream<int> watchUnreadCount(String recipientUid) {
+    return _notifications
+        .where('recipientUid', isEqualTo: recipientUid)
+        .where('isRead', isEqualTo: false)
+        .snapshots()
+        .map((snapshot) => snapshot.size);
+  }
+
   DocumentReference<Map<String, dynamic>> newNotificationReference() {
     return _notifications.doc();
   }

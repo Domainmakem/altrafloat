@@ -1986,9 +1986,9 @@ class _AgentDashboardState extends State<AgentDashboard> {
       titleSpacing: 0,
       title: const AltrafloatBrand(),
       actions: [
-        IconButton(
+        NotificationBell(
+          recipientUid: FirebaseAuth.instance.currentUser?.uid,
           onPressed: onNotifications,
-          icon: const Icon(Icons.notifications_none, color: Colors.black, size: 28),
         ),
         IconButton(
           onPressed: _confirmLogout,
@@ -3259,13 +3259,9 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
         titleSpacing: 0,
         title: const AltrafloatBrand(),
         actions: [
-          IconButton(
+          NotificationBell(
+            recipientUid: FirebaseAuth.instance.currentUser?.uid,
             onPressed: _openNotificationsPage,
-            icon: const Icon(
-              Icons.notifications_none,
-              color: Colors.black,
-              size: 28,
-            ),
           ),
           IconButton(
             onPressed: _confirmLogout,
@@ -4850,6 +4846,76 @@ class _ChatPageState extends State<ChatPage> {
                 ),
               ],
             ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class NotificationBell extends StatelessWidget {
+  final String? recipientUid;
+  final VoidCallback onPressed;
+
+  const NotificationBell({
+    super.key,
+    required this.recipientUid,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = recipientUid;
+
+    return StreamBuilder<int>(
+      stream: uid == null
+          ? null
+          : NotificationService.instance.watchUnreadCount(uid),
+      builder: (context, snapshot) {
+        final count = snapshot.data ?? 0;
+
+        return IconButton(
+          onPressed: onPressed,
+          tooltip: count > 0
+              ? '$count unread notifications'
+              : 'Notifications',
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(
+                Icons.notifications_none,
+                color: Colors.black,
+                size: 28,
+              ),
+              if (count > 0)
+                Positioned(
+                  top: -7,
+                  right: -9,
+                  child: Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.black,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      count > 99 ? '99+' : count.toString(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         );
       },
