@@ -59,7 +59,7 @@ const Color darkText = Color(0xFF124A83);
 const Color greyText = Color(0xFF6382A4);
 
 class RegistrationIdValidator {
-  static final RegExp _agentPattern = RegExp(r'^G7[0-9]{6,7}$');
+  static final RegExp _agentPattern = RegExp(r'^[A-Z][0-9]{1,8}$');
   static final RegExp _loPattern = RegExp(r'^(S0|C0)[0-9]{6,7}$');
 
   static String normalize(String value) => value.trim().toUpperCase();
@@ -71,7 +71,7 @@ class RegistrationIdValidator {
 
   static String errorMessage({required bool isAgent}) =>
       isAgent
-          ? 'Agent ID must start with G7 followed by exactly 6 or 7 digits.'
+          ? 'Agent ID must start with one letter (A-Z) followed by 1 to 8 digits.'
           : 'L.O. ID must start with S0 or C0 followed by exactly 6 or 7 digits.';
 }
 
@@ -1128,7 +1128,7 @@ class _LoginPageState extends State<LoginPage> {
                                   label: isAgent ? 'Agent ID' : 'LO ID',
                                   hint:
                                       isAgent
-                                          ? 'Example: G7123456'
+                                          ? 'Example: A12345678'
                                           : 'Example: S0123456 or C0123456',
                                   controller: idController,
                                 ),
@@ -5506,7 +5506,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                   Icons.badge_outlined,
                   hintText:
                       isAgent
-                          ? 'Example: G7123456'
+                          ? 'Example: A12345678'
                           : 'Example: S0123456 or C0123456',
                 ),
               ),

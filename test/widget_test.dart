@@ -34,16 +34,21 @@ void main() {
   });
 
   test('registration IDs follow the role-specific formats', () {
-    expect(RegistrationIdValidator.isValid('G7123456', isAgent: true), isTrue);
-    expect(RegistrationIdValidator.isValid('G71234567', isAgent: true), isTrue);
+    expect(RegistrationIdValidator.isValid('A12345678', isAgent: true), isTrue);
+    expect(RegistrationIdValidator.isValid('B12345678', isAgent: true), isTrue);
+    expect(RegistrationIdValidator.isValid('M4567', isAgent: true), isTrue);
+    expect(RegistrationIdValidator.isValid('Z1', isAgent: true), isTrue);
+    expect(RegistrationIdValidator.isValid('a123', isAgent: true), isTrue);
     expect(RegistrationIdValidator.isValid('S0123456', isAgent: false), isTrue);
     expect(
       RegistrationIdValidator.isValid('C01234567', isAgent: false),
       isTrue,
     );
 
-    expect(RegistrationIdValidator.isValid('G712345', isAgent: true), isFalse);
-    expect(RegistrationIdValidator.isValid('G0123456', isAgent: true), isFalse);
+    expect(RegistrationIdValidator.isValid('A', isAgent: true), isFalse);
+    expect(RegistrationIdValidator.isValid('AA0123456', isAgent: true), isFalse);
+    expect(RegistrationIdValidator.isValid('A123456789', isAgent: true), isFalse);
+    expect(RegistrationIdValidator.isValid('A12345678B', isAgent: true), isFalse);
     expect(RegistrationIdValidator.isValid('S012345', isAgent: false), isFalse);
     expect(
       RegistrationIdValidator.isValid('LO123456', isAgent: false),
@@ -56,7 +61,7 @@ void main() {
     const agentProfile = {
       'uid': 'agent-uid',
       'role': 'Agent',
-      'id': 'G7123456',
+      'id': 'A12345678',
       'authorized': false,
     };
 
@@ -73,7 +78,7 @@ void main() {
         agentProfile,
         uid: 'agent-uid',
         role: 'Agent',
-        id: 'G7123456',
+        id: 'A12345678',
       ),
       isTrue,
     );
@@ -82,7 +87,7 @@ void main() {
         {...agentProfile, 'authorized': true},
         uid: 'agent-uid',
         role: 'Agent',
-        id: 'G7123456',
+        id: 'A12345678',
       ),
       isTrue,
     );
@@ -138,7 +143,7 @@ void main() {
     const agentProfile = {
       'uid': 'agent-uid',
       'role': 'Agent',
-      'id': 'G7123456',
+      'id': 'A12345678',
       'authorized': false,
     };
 
@@ -163,7 +168,7 @@ void main() {
         agentProfile,
         uid: 'agent-uid',
         role: 'Agent',
-        id: 'G71234567',
+        id: 'B12345678',
       ),
       isFalse,
     );
@@ -286,7 +291,7 @@ void main() {
       username: 'Altrafloat Agent',
       email: 'agent@altrafloat.com',
       role: 'Agent',
-      id: 'G7123456',
+      id: 'A12345678',
       category: 'Main Agent',
     );
 
@@ -298,7 +303,7 @@ void main() {
     final chat = await AppStorage.loadChatMessages();
 
     expect(profile['username'], 'Altrafloat Agent');
-    expect(profile['id'], 'G7123456');
+    expect(profile['id'], 'A12345678');
     expect(profile['authorized'], 'false');
     expect(chat.first['text'], 'Hello LO');
   });
