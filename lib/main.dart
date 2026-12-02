@@ -1559,7 +1559,7 @@ class AltrafloatBrand extends StatelessWidget {
         const Text(
           "AltraFloat",
           style: TextStyle(
-            color: darkBlue,
+            color: Colors.black,
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
@@ -1569,7 +1569,7 @@ class AltrafloatBrand extends StatelessWidget {
           "Agent & Liquidity Officer Communication",
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF52749C),
+            color: Colors.black,
             fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
@@ -4219,7 +4219,7 @@ class _ProfileField extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD9EAF5)),
+        border: Border.all(color: const Color(0xFFD9D9D9)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4236,7 +4236,7 @@ class _ProfileField extends StatelessWidget {
           Text(
             value,
             style: const TextStyle(
-              color: darkBlue,
+              color: Colors.black,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -4269,7 +4269,7 @@ class _SettingsPageState extends State<_SettingsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: const Color(0xFFF2F9FE),
+        backgroundColor: Colors.white,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -4279,18 +4279,20 @@ class _SettingsPageState extends State<_SettingsPage> {
             onChanged: (value) => setState(() => notificationsEnabled = value),
             title: const Text('Push notifications'),
             subtitle: const Text('Receive request and message alerts'),
-            activeThumbColor: blue,
+            activeThumbColor: Colors.black,
+            activeTrackColor: Colors.black,
           ),
           SwitchListTile(
             value: soundEnabled,
             onChanged: (value) => setState(() => soundEnabled = value),
             title: const Text('Sound alerts'),
             subtitle: const Text('Play sound for new notifications'),
-            activeThumbColor: blue,
+            activeThumbColor: Colors.black,
+            activeTrackColor: Colors.black,
           ),
           const SizedBox(height: 16),
           ListTile(
-            leading: const Icon(Icons.lock_outline, color: blue),
+            leading: const Icon(Icons.lock_outline, color: Colors.black),
             title: const Text('Change password'),
             onTap: () async {
               final currentUser = FirebaseAuth.instance.currentUser;
@@ -4360,7 +4362,7 @@ class _SettingsPageState extends State<_SettingsPage> {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.shield_outlined, color: blue),
+            leading: const Icon(Icons.shield_outlined, color: Colors.black),
             title: const Text('Privacy & security'),
             subtitle: const Text('Privacy Policy and Terms & Conditions'),
             trailing: const Icon(Icons.chevron_right),
@@ -4391,7 +4393,7 @@ class _SettingsPageState extends State<_SettingsPage> {
             icon: const Icon(Icons.save),
             label: const Text('Save settings'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: blue,
+              backgroundColor: Colors.black,
               foregroundColor: Colors.white,
             ),
           ),
@@ -4861,10 +4863,10 @@ class NotificationListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F9FE),
+      backgroundColor: Colors.white,
       appBar: AppBar(
         title: const Text('Notifications'),
-        backgroundColor: const Color(0xFFF2F9FE),
+        backgroundColor: Colors.white,
       ),
       body: SafeArea(
         child: StreamBuilder<User?>(
@@ -4876,7 +4878,7 @@ class NotificationListPage extends StatelessWidget {
               );
             }
             if (authSnapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: CircularProgressIndicator(color: Colors.black));
             }
 
             final user = authSnapshot.data;
@@ -4946,7 +4948,7 @@ class _RecipientNotificationListState
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: CircularProgressIndicator(color: Colors.black));
         }
 
         final notifications = snapshot.data ?? const <AppNotification>[];
@@ -4971,12 +4973,12 @@ class _RecipientNotificationListState
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isUnread ? const Color(0xFFEAF5FC) : Colors.white,
+                  color: isUnread ? const Color(0xFFF2F2F2) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isUnread
-                        ? const Color(0xFF4FC3F7)
-                        : const Color(0xFFD9EAF5),
+                        ? const Color(0xFFD9D9D9)
+                        : const Color(0xFFD9D9D9),
                   ),
                 ),
                 child: Column(
@@ -4988,7 +4990,7 @@ class _RecipientNotificationListState
                           child: Text(
                             notification.title,
                             style: const TextStyle(
-                              color: darkBlue,
+                              color: Colors.black,
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                             ),
@@ -4998,7 +5000,7 @@ class _RecipientNotificationListState
                           const Text(
                             'NEW',
                             style: TextStyle(
-                              color: Color(0xFF0277BD),
+                              color: Colors.black,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
@@ -5026,7 +5028,7 @@ class _RecipientNotificationListState
                       const Text(
                         'Tap to mark as read',
                         style: TextStyle(
-                          color: Color(0xFF0277BD),
+                          color: Colors.black,
                           fontSize: 12,
                         ),
                       ),
