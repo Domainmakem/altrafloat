@@ -5347,7 +5347,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
-          backgroundColor: darkBlue,
+          backgroundColor: Colors.black,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -5361,9 +5361,9 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
     return InputDecoration(
       labelText: label,
       hintText: hintText,
-      prefixIcon: Icon(icon, color: blue),
+      prefixIcon: Icon(icon, color: Colors.black),
       filled: true,
-      fillColor: paleBlue,
+      fillColor: Colors.grey.shade100,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
@@ -5378,7 +5378,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        foregroundColor: darkBlue,
+        foregroundColor: Colors.black,
         title: const Text(
           'Create Account',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -5398,7 +5398,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: darkBlue,
+                  color: Colors.black,
                 ),
               ),
 
@@ -5426,17 +5426,17 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: isAgent ? lightBlue : Colors.white,
+                          color: isAgent ? Colors.grey.shade200 : Colors.white,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isAgent ? blue : Colors.grey.shade300,
+                            color: isAgent ? Colors.black : Colors.grey.shade300,
                           ),
                         ),
                         child: Text(
                           'Agent',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: isAgent ? darkBlue : greyText,
+                            color: isAgent ? Colors.black : greyText,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -5455,17 +5455,17 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: !isAgent ? lightBlue : Colors.white,
+                          color: !isAgent ? Colors.grey.shade200 : Colors.white,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: !isAgent ? blue : Colors.grey.shade300,
+                            color: !isAgent ? Colors.black : Colors.grey.shade300,
                           ),
                         ),
                         child: Text(
                           'L.O.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: !isAgent ? darkBlue : greyText,
+                            color: !isAgent ? Colors.black : greyText,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -5555,7 +5555,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                   suffixIcon: IconButton(
                     icon: Icon(
                       obscurePassword ? Icons.visibility_off : Icons.visibility,
-                      color: blue,
+                      color: Colors.black,
                     ),
                     onPressed: () {
                       setState(() {
@@ -5580,7 +5580,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                       obscureConfirmPassword
                           ? Icons.visibility_off
                           : Icons.visibility,
-                      color: blue,
+                      color: Colors.black,
                     ),
                     onPressed: () {
                       setState(() {
@@ -5598,7 +5598,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                 child: ElevatedButton(
                   onPressed: isCreatingAccount ? null : createAccount,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: blue,
+                    backgroundColor: Colors.black,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -5632,7 +5632,7 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
                 },
                 child: const Text(
                   'Already have an account? Login',
-                  style: TextStyle(color: blue, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
