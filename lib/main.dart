@@ -2767,7 +2767,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
 
   NavigationDestination _navItem(IconData icon, String label) {
     return NavigationDestination(
-      icon: Icon(icon, color: const Colors.black),
+      icon: Icon(icon, color: Colors.black),
       selectedIcon: Icon(icon, color: Colors.black),
       label: label,
     );
