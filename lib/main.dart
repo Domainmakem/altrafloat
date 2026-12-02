@@ -1261,7 +1261,7 @@ class _LoginPageState extends State<LoginPage> {
                                     decoration: InputDecoration(
                                       prefixIcon: const Icon(
                                         Icons.lock_outline,
-                                        color: darkBlue,
+                                        color: Colors.black,
                                       ),
                                       labelText: 'Password',
                                       hintText: 'Enter your password',
@@ -1507,7 +1507,7 @@ class _LoginField extends StatelessWidget {
         autocorrect: false,
         enableSuggestions: keyboardType == TextInputType.emailAddress,
         decoration: InputDecoration(
-          prefixIcon: Icon(icon, color: darkBlue),
+          prefixIcon: Icon(icon, color: Colors.black),
           labelText: label,
           hintText: hint,
           labelStyle: const TextStyle(color: Colors.black),
