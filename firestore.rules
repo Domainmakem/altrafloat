@@ -436,9 +436,14 @@ service cloud.firestore {
         && hasRegistrationIdClaim(userId, request.resource.data.id);
     }
 
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.get('admin', false) == true;
+    }
+
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isOwner(userId)
         && validUserProfile(userId)
         && request.resource.data.authorized == false;
