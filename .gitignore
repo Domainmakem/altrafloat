@@ -64,3 +64,4 @@ app.*.map.json
 # Temporary macOS and test files
 ._*
 test-write.tmp
+android/key.properties

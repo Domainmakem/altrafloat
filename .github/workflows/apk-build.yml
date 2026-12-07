@@ -3,6 +3,7 @@ name: Altrafloat Android APK
 on:
   push:
     branches:
+      - fix/centered-branding-clean-logo
       - fix/chat-conversation-read-authorization
   workflow_dispatch:
 
@@ -29,7 +30,28 @@ jobs:
           flutter-version: '3.47.9'
           channel: stable
 
-      - name: Get dependencies and update lockfile
+      - name: Prepare Android release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_PASSWORD"
+
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/altrafloat-release.jks
+
+          printf '%s\n' \
+            "storePassword=$ANDROID_KEYSTORE_PASSWORD" \
+            "keyPassword=$ANDROID_KEY_PASSWORD" \
+            "keyAlias=altrafloat" \
+            "storeFile=altrafloat-release.jks" \
+            > android/key.properties
+
+          chmod 600 android/key.properties android/app/altrafloat-release.jks
+
+      - name: Get dependencies
         run: flutter pub get
 
       - name: Build release APK
