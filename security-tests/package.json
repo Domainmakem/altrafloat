@@ -1,11 +1,10 @@
-
 {
   "name": "altrafloat-firestore-security-tests",
   "version": "1.0.0",
   "private": true,
   "description": "Local Firestore security tests for Altrafloat",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "test:emulator": "firebase emulators:exec --config ../firebase.json --only firestore --project demo-altrafloat \"npm test\""
   },
   "devDependencies": {
