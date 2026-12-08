@@ -54,7 +54,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAWDpPEiQXsrQ7RTx1yNgVSYxW-qlb96Ow',
-    appId: '1:267926906231:android:29e99d7bda71c68cebed72',
+    appId: '1:267926906231:android:1f9eb14646441e14ebed72',
     messagingSenderId: '267926906231',
     projectId: 'altrafloat-gen-z',
     databaseURL: 'https://altrafloat-gen-z-default-rtdb.firebaseio.com',
