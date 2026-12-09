@@ -1,4 +1,4 @@
-package com.example.altrafloat
+package com.altrafloat.app
 
 import io.flutter.embedding.android.FlutterActivity
 
