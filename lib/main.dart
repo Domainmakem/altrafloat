@@ -12,6 +12,7 @@ import 'services/notification_service.dart';
 import 'services/chat_service.dart' as cs;
 import 'screens/legal_documents_page.dart';
 import 'firebase_options.dart';
+import 'widgets/announcements_section.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -2244,6 +2245,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
       child: Column(
         children: [
           _agentProfileCard(),
+          const SizedBox(height: 12),
+          const AnnouncementsSection(role: 'Agent'),
           if (_dashboardDataError != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -3555,6 +3558,8 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
       child: Column(
         children: [
           _loProfileCard(),
+          const SizedBox(height: 12),
+          const AnnouncementsSection(role: 'Liquidity Officer'),
           if (_dashboardDataError != null) ...[
             const SizedBox(height: 8),
             Text(
