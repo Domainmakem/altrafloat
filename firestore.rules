@@ -414,6 +414,83 @@ service cloud.firestore {
           .affectedKeys().hasOnly(['isRead', 'readAt']);
     }
 
+    function validAnnouncementCreate() {
+      let data = request.resource.data;
+
+      return data.keys().hasAll([
+          'title', 'body', 'audience', 'isActive',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'body', 'audience', 'isActive',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy',
+          'publishedAt'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.body is string
+        && data.body.size() > 0
+        && data.body.size() <= 3000
+        && data.audience in ['All', 'Agent', 'Liquidity Officer']
+        && data.isActive is bool
+        && data.createdAt == request.time
+        && data.createdBy == request.auth.uid
+        && data.updatedAt == request.time
+        && data.updatedBy == request.auth.uid
+        && (
+          (
+            data.isActive == true
+            && data.keys().hasAny(['publishedAt'])
+            && data.publishedAt == request.time
+          )
+          || (
+            data.isActive == false
+            && !data.keys().hasAny(['publishedAt'])
+          )
+        );
+    }
+
+    function validAnnouncementUpdate() {
+      let data = request.resource.data;
+
+      return data.keys().hasAll([
+          'title', 'body', 'audience', 'isActive',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'title', 'body', 'audience', 'isActive',
+          'createdAt', 'createdBy', 'updatedAt', 'updatedBy',
+          'publishedAt'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 120
+        && data.body is string
+        && data.body.size() > 0
+        && data.body.size() <= 3000
+        && data.audience in ['All', 'Agent', 'Liquidity Officer']
+        && data.isActive is bool
+        && data.createdAt == resource.data.createdAt
+        && data.createdBy == resource.data.createdBy
+        && data.updatedAt == request.time
+        && data.updatedBy == request.auth.uid
+        && (
+          (
+            data.isActive == true
+            && data.keys().hasAny(['publishedAt'])
+            && data.publishedAt == request.time
+          )
+          || (
+            data.isActive == false
+            && (
+              !data.keys().hasAny(['publishedAt'])
+              || data.publishedAt is timestamp
+            )
+          )
+        );
+    }
+
     function validUserProfile(userId) {
       return request.resource.data.keys().hasAll([
           'uid', 'username', 'email', 'role', 'id', 'category', 'authorized'
@@ -548,6 +625,34 @@ service cloud.firestore {
           || validRecipientDeliveryReceipt(requestId);
         allow delete: if false;
       }
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if isAdmin()
+        || (
+          resource.data.isActive == true
+          && (
+            (
+              resource.data.audience == 'All'
+              && (
+                isAuthorizedForRole('Agent')
+                || isAuthorizedForRole('Liquidity Officer')
+              )
+            )
+            || (
+              resource.data.audience == 'Agent'
+              && isAuthorizedForRole('Agent')
+            )
+            || (
+              resource.data.audience == 'Liquidity Officer'
+              && isAuthorizedForRole('Liquidity Officer')
+            )
+          )
+        );
+
+      allow create: if isAdmin() && validAnnouncementCreate();
+      allow update: if isAdmin() && validAnnouncementUpdate();
+      allow delete: if isAdmin();
     }
 
     match /notifications/{notificationId} {
