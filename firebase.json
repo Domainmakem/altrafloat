@@ -26,7 +26,7 @@
       "android": {
         "default": {
           "projectId": "altrafloat-gen-z",
-          "appId": "1:267926906231:android:29e99d7bda71c68cebed72",
+          "appId": "1:267926906231:android:1f9eb14646441e14ebed72",
           "fileOutput": "android/app/google-services.json"
         }
       },
@@ -34,7 +34,7 @@
         "lib/firebase_options.dart": {
           "projectId": "altrafloat-gen-z",
           "configurations": {
-            "android": "1:267926906231:android:29e99d7bda71c68cebed72"
+            "android": "1:267926906231:android:1f9eb14646441e14ebed72"
           }
         }
       }
