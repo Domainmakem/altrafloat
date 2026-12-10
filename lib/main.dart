@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'services/notification_service.dart';
 import 'services/chat_service.dart' as cs;
 import 'screens/legal_documents_page.dart';
@@ -4172,6 +4173,59 @@ class _ProfileDetailsPage extends StatelessWidget {
 
   const _ProfileDetailsPage({required this.profile});
 
+  Future<void> _requestAccountDeletion(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Request Account Deletion'),
+        content: const Text(
+          'You will be taken to AltraFloat’s account-deletion webpage '
+          'to submit your request. Your account will not be deleted '
+          'simply by opening the page.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final uri = Uri.parse(
+      'https://domainmakem.github.io/altrafloat/account-deletion/',
+    );
+
+    try {
+      final opened = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!opened && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open the account-deletion webpage.'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not open the account-deletion webpage.'),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final username = profile['username'] ?? 'Altrafloat User';
@@ -4185,12 +4239,12 @@ class _ProfileDetailsPage extends StatelessWidget {
         title: const Text('Profile Details'),
         backgroundColor: Colors.white,
       ),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            CircleAvatar(
+        children: [
+          const SizedBox(height: 10),
+          Center(
+            child: CircleAvatar(
               radius: 42,
               backgroundColor: const Color(0xFFF2F2F2),
               child: Text(
@@ -4202,14 +4256,60 @@ class _ProfileDetailsPage extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 18),
-            _ProfileField(label: 'Username', value: username),
-            _ProfileField(label: 'Email', value: email),
-            _ProfileField(label: 'Role', value: role),
-            _ProfileField(label: 'ID', value: id),
-            _ProfileField(label: 'Category', value: category),
-          ],
-        ),
+          ),
+          const SizedBox(height: 18),
+          _ProfileField(label: 'Username', value: username),
+          _ProfileField(label: 'Email', value: email),
+          _ProfileField(label: 'Role', value: role),
+          _ProfileField(label: 'ID', value: id),
+          _ProfileField(label: 'Category', value: category),
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7F7F7),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFD9D9D9)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Account Deletion',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'You can submit a request to delete your AltraFloat '
+                  'account and associated personal information.',
+                  style: TextStyle(
+                    color: Colors.black87,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _requestAccountDeletion(context),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Request Account Deletion'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.black,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

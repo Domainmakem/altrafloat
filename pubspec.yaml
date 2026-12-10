@@ -39,6 +39,7 @@ dependencies:
   shared_preferences: ^2.5.3
   cloud_firestore: ^6.10.0
   material_ui: ^1.11.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
