@@ -1642,6 +1642,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
   bool _isAuthorized = false;
   bool _authorizationVerificationFailed = false;
   String? _dashboardDataError;
+  bool _isLoggingOut = false;
   Map<String, String> profile = {
     'username': 'Altrafloat User',
     'email': '',
@@ -1735,7 +1736,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
   }
 
   void _showDashboardDataError(String message) {
-    if (!mounted) return;
+    if (!mounted || _isLoggingOut || FirebaseAuth.instance.currentUser == null) return;
     setState(() => _dashboardDataError = message);
     ScaffoldMessenger.of(
       context,
@@ -1771,7 +1772,12 @@ class _AgentDashboardState extends State<AgentDashboard> {
     );
 
     if (shouldLogout != true) return;
+    if (!mounted) return;
 
+    setState(() => _isLoggingOut = true);
+    ScaffoldMessenger.of(context).clearSnackBars();
+    await _requestsSubscription?.cancel();
+    await _officersSubscription?.cancel();
     await FcmService.instance.signOut();
     if (!mounted) return;
 
@@ -2927,6 +2933,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
   bool _isAuthorized = false;
   bool _authorizationVerificationFailed = false;
   String? _dashboardDataError;
+  bool _isLoggingOut = false;
   Map<String, String> profile = {
     'username': 'Liquidity Officer',
     'email': '',
@@ -3010,7 +3017,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
   }
 
   void _showDashboardDataError(String message) {
-    if (!mounted) return;
+    if (!mounted || _isLoggingOut || FirebaseAuth.instance.currentUser == null) return;
     setState(() => _dashboardDataError = message);
     ScaffoldMessenger.of(
       context,
@@ -3046,7 +3053,12 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
     );
 
     if (shouldLogout != true) return;
+    if (!mounted) return;
 
+    setState(() => _isLoggingOut = true);
+    ScaffoldMessenger.of(context).clearSnackBars();
+    await _requestsSubscription?.cancel();
+    await _availabilitySubscription?.cancel();
     await FcmService.instance.signOut();
     if (!mounted) return;
 
