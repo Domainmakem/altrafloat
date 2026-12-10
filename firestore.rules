@@ -91,21 +91,6 @@ service cloud.firestore {
         && data.idValid == true;
     }
 
-    function validFcmToken(data) {
-      return data.keys().hasAll([
-          'token', 'platform', 'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'token', 'platform', 'createdAt', 'updatedAt'
-        ])
-        && data.token is string
-        && data.token.size() > 0
-        && data.token.size() <= 4096
-        && data.platform == 'android'
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
-    }
-
     function validNewRequest() {
       let data = request.resource.data;
       let agentPath = /databases/$(database)/documents/users/$(request.auth.uid);
@@ -534,19 +519,6 @@ service cloud.firestore {
           || request.resource.data.authorized == resource.data.authorized
         );
       allow delete: if false;
-    }
-
-    match /users/{userId}/fcmTokens/{tokenDocumentId} {
-      allow get, list: if false;
-      allow create: if isOwner(userId)
-        && validFcmToken(request.resource.data)
-        && request.resource.data.createdAt == request.time
-        && request.resource.data.updatedAt == request.time;
-      allow update: if isOwner(userId)
-        && validFcmToken(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if isOwner(userId);
     }
 
     match /registrationIds/{registrationId} {

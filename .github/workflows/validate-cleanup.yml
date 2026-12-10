@@ -1,0 +1,41 @@
+name: Validate FCM Cleanup
+
+on:
+  push:
+    branches:
+      - cleanup/remove-fcm-dec-2026
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+
+      - name: Refresh dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter project
+        run: flutter analyze
+
+      - name: Upload refreshed dependency files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fcm-cleanup-generated-files
+          path: |
+            pubspec.lock
+            macos/Flutter/GeneratedPluginRegistrant.swift
+          if-no-files-found: warn
+          retention-days: 7
