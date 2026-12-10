@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'services/fcm_service.dart';
 import 'services/notification_service.dart';
 import 'services/chat_service.dart' as cs;
 import 'screens/legal_documents_page.dart';
@@ -18,7 +17,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await FcmService.instance.initialize();
 
   runApp(const AltrafloatApp());
 }
@@ -696,14 +694,14 @@ class _LoginPageState extends State<LoginPage> {
 
       // NORMAL AGENT AND LIQUIDITY OFFICER VALIDATION
       if (username.isEmpty) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
         if (!mounted) return;
         _showMessage('Please enter your user name.');
         return;
       }
 
       if (userId.isEmpty) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
         if (!mounted) return;
         _showMessage(
           isAgent ? 'Please enter your Agent ID.' : 'Please enter your LO ID.',
@@ -712,14 +710,14 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       if (!RegistrationIdValidator.isValid(userId, isAgent: isAgent)) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
         if (!mounted) return;
         _showMessage(RegistrationIdValidator.errorMessage(isAgent: isAgent));
         return;
       }
 
       if (isAgent && categoryController.text.trim().isEmpty) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
         if (!mounted) return;
         _showMessage('Please select your Agent Category.');
         return;
@@ -735,7 +733,7 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (profile == null) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
         throw ProfileNotAuthorizedException();
       }
 
@@ -754,19 +752,19 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } on RegistrationIdAlreadyInUseException {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       _showMessage(
         'This ID is already registered to another account. Please check the ID you entered.',
       );
     } on RegistrationIdMismatchException {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       _showMessage('The registration ID or account type does not match.');
     } on ProfileAwaitingAuthorizationException {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       _showMessage(
@@ -774,14 +772,14 @@ class _LoginPageState extends State<LoginPage> {
         'You can sign in to the dashboard after approval.',
       );
     } on ProfileNotAuthorizedException {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       _showMessage(
         'The account profile could not be found or does not match the selected role and ID.',
       );
     } on FirebaseAuthException catch (e) {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       String message;
@@ -818,14 +816,14 @@ class _LoginPageState extends State<LoginPage> {
 
       _showMessage(message);
     } on FirebaseException {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       _showMessage(
         'Unable to verify your authorization. Please try again when connected.',
       );
     } catch (e) {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
       if (!mounted) return;
 
       _showMessage('Something went wrong while signing in. Please try again.');
@@ -1607,7 +1605,7 @@ Widget _dashboardAccessPage(
                     ElevatedButton(
                       onPressed: () async {
                         if (Firebase.apps.isNotEmpty) {
-                          await FcmService.instance.signOut();
+                          await FirebaseAuth.instance.signOut();
                         }
                         if (!context.mounted) return;
                         Navigator.pushAndRemoveUntil(
@@ -1670,7 +1668,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
       if (savedProfile == null) {
         if (Firebase.apps.isNotEmpty &&
             FirebaseAuth.instance.currentUser != null) {
-          await FcmService.instance.signOut();
+          await FirebaseAuth.instance.signOut();
         }
         if (!mounted) return;
         setState(() => _checkingAuthorization = false);
@@ -1725,7 +1723,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
     } on FirebaseException {
       if (Firebase.apps.isNotEmpty &&
           FirebaseAuth.instance.currentUser != null) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
       }
       if (!mounted) return;
       setState(() {
@@ -1778,7 +1776,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
     ScaffoldMessenger.of(context).clearSnackBars();
     await _requestsSubscription?.cancel();
     await _officersSubscription?.cancel();
-    await FcmService.instance.signOut();
+    await FirebaseAuth.instance.signOut();
     if (!mounted) return;
 
     Navigator.pushAndRemoveUntil(
@@ -2960,7 +2958,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
       if (savedProfile == null) {
         if (Firebase.apps.isNotEmpty &&
             FirebaseAuth.instance.currentUser != null) {
-          await FcmService.instance.signOut();
+          await FirebaseAuth.instance.signOut();
         }
         if (!mounted) return;
         setState(() => _checkingAuthorization = false);
@@ -3006,7 +3004,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
     } on FirebaseException {
       if (Firebase.apps.isNotEmpty &&
           FirebaseAuth.instance.currentUser != null) {
-        await FcmService.instance.signOut();
+        await FirebaseAuth.instance.signOut();
       }
       if (!mounted) return;
       setState(() {
@@ -3059,7 +3057,7 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
     ScaffoldMessenger.of(context).clearSnackBars();
     await _requestsSubscription?.cancel();
     await _availabilitySubscription?.cancel();
-    await FcmService.instance.signOut();
+    await FirebaseAuth.instance.signOut();
     if (!mounted) return;
 
     Navigator.pushAndRemoveUntil(
@@ -5204,11 +5202,10 @@ class _CreateAccountPageState extends State<CreateAccountPage> {
   Future<void> _discardCreatedUser() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
-    await FcmService.instance.unregisterCurrentDevice();
     try {
       await user.delete();
     } catch (_) {
-      await FcmService.instance.signOut();
+      await FirebaseAuth.instance.signOut();
     }
   }
 

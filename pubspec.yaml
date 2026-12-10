@@ -38,8 +38,6 @@ dependencies:
   firebase_auth: ^6.7.0
   shared_preferences: ^2.5.3
   cloud_firestore: ^6.10.0
-  firebase_messaging: ^16.7.0
-  crypto: ^3.0.7
   material_ui: ^1.11.1
 
 dev_dependencies:
