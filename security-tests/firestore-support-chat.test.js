@@ -111,6 +111,28 @@ async function sendMessage(db, uid, threadUid, senderRole, text) {
   await assertSucceeds(batch.commit());
 }
 
+test('Authorized users can check a missing support conversation before creating it', async () => {
+  await seedUsers();
+
+  const agentMissing = await assertSucceeds(
+    getDoc(doc(userDb('agent-one'), 'supportConversations/agent-one')),
+  );
+  if (agentMissing.exists()) {
+    throw new Error('Expected the Agent support conversation to be missing.');
+  }
+
+  const officerMissing = await assertSucceeds(
+    getDoc(doc(userDb('officer-one'), 'supportConversations/officer-one')),
+  );
+  if (officerMissing.exists()) {
+    throw new Error('Expected the Liquidity Officer support conversation to be missing.');
+  }
+
+  await assertFails(
+    getDoc(doc(userDb('not-registered'), 'supportConversations/not-registered')),
+  );
+});
+
 test('Agent can create and read their own support conversation', async () => {
   await seedUsers();
   await createThread('agent-one', 'Agent');

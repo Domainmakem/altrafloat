@@ -725,8 +725,24 @@ service cloud.firestore {
         || (
           request.auth != null
           && uid == request.auth.uid
-          && resource.data.uid == request.auth.uid
-          && isAuthorizedForRole(resource.data.role)
+          && (
+            (
+              !exists(
+                /databases/$(database)/documents/supportConversations/$(uid)
+              )
+              && (
+                isAuthorizedForRole('Agent')
+                || isAuthorizedForRole('Liquidity Officer')
+              )
+            )
+            || (
+              exists(
+                /databases/$(database)/documents/supportConversations/$(uid)
+              )
+              && resource.data.uid == request.auth.uid
+              && isAuthorizedForRole(resource.data.role)
+            )
+          )
         );
       allow list: if isAdmin();
       allow create: if validSupportConversationCreate(uid);
