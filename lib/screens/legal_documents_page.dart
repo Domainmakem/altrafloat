@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 const Color _altraBlue = Color(0xFF1F9CF0);
 const Color _altraDarkBlue = Color(0xFF0B629D);
 
-const String privacyPolicyVersion = '1.0';
-const String termsConditionsVersion = '1.0';
+const String privacyPolicyVersion = '1.1';
+const String termsConditionsVersion = '1.1';
 const String legalDocumentsEffectiveDate = '1 January 2027';
 
 const String privacyPolicyText = '''
@@ -12,7 +12,7 @@ ALTRAFLOAT
 
 PRIVACY POLICY
 
-Business Operator: AALTRA BLACK AND WHITE TRADING BUSINESS
+Business Operator: ALTRA BLACK AND WHITE TRADING BUSINESS
 Business Address: New Achimota, Tantra Hills, Greater Accra, Ghana
 Support Email: altrafloat@gmail.com
 Privacy Contact: altratradingbusiness@gmail.com
@@ -20,391 +20,184 @@ Effective Date: 1 January 2027
 Launch Territory: Ghana
 Minimum User Age: 18 years
 
-Document Status: Draft for technical verification and final approval.
-
-
----
-
 1. Introduction
 
-AALTRA BLACK AND WHITE TRADING BUSINESS operates Altrafloat, a digital communication platform designed to connect Agents and Liquidity Officers.
+ALTRA BLACK AND WHITE TRADING BUSINESS operates AltraFloat, a digital communication and coordination platform for Agents and Liquidity Officers.
 
-We respect the privacy of our users and are committed to protecting personal information collected through the Altrafloat application.
+This Privacy Policy explains the personal information handled through AltraFloat, why it is used, when it may be shared, and the choices and rights available to users.
 
-This Privacy Policy explains what information we collect, why we collect it, how we use and protect it, when it may be shared, and the rights available to users.
+Our data protection practices are intended to comply with applicable Ghanaian data protection laws, including the Data Protection Act, 2012 (Act 843).
 
-Our data protection practices are governed by applicable Ghanaian data protection laws, including the Data Protection Act, 2012 (Act 843).
+2. Age Requirement and Eligibility
 
-2. Eligibility
+AltraFloat is strictly intended for use by Agents and Liquidity Officers who are 18 years of age or older.
 
-Altrafloat is intended exclusively for individuals aged 18 years and above.
+Individuals under the age of 18 are not permitted to register for or use AltraFloat.
 
-Individuals under 18 years are not permitted to register or use the platform.
+Anyone under 18 who is currently using the application is strongly advised to stop using it and leave the platform immediately. They must not create another account or continue using an existing account.
 
-Altrafloat is initially intended for users within Ghana.
+Users who register for or continue using AltraFloat must meet the minimum age requirement and comply with the platform's eligibility rules.
+
+AltraFloat reserves the right to take appropriate action where an account is found to be in violation of these eligibility requirements, subject to applicable laws and platform procedures.
+
+The current registration process does not include an age-verification step.
 
 3. Information We Collect
 
-Depending on the user's role and interaction with the application, Altrafloat may collect:
+Depending on how a user uses the application, AltraFloat may handle:
 
-3.1 Registration and Account Information
-
-- Username.
+Account information:
+- Username or registered name.
 - Email address.
 - Agent ID or Liquidity Officer ID.
 - Agent category, where applicable.
-- Account status and authorization information.
-- Email verification status.
+- Account role, status and authorization information.
+- Internal account identifiers and relevant timestamps.
 
-Phone numbers are not required during registration in the current version.
+Authentication information:
+- Firebase Authentication manages account sign-in and password-related processes.
+- AltraFloat uses account identifiers to associate users with their application records.
+- Raw passwords are not stored in users' Firestore profile records.
 
-3.2 Authentication Information
+Requests and coordination:
+- Request type, such as Cash, Airtime or Loan.
+- Amounts and details supplied with a request.
+- Names or IDs associated with the request.
+- Request status, messages and relevant timestamps.
+- Decline reasons or other information supplied by users.
 
-Altrafloat uses Firebase Authentication for account authentication and password management.
+Chat and notifications:
+- Messages sent between users.
+- Sender and recipient account identifiers.
+- Message timestamps and delivery or read status.
+- In-app notification titles, messages, event types and read status.
 
-Altrafloat does not store users' raw passwords in its own Firestore profile records.
+Device storage:
+- The application may store certain profile information and chat messages locally on a user's device to support application functionality.
 
-Password changes and resets are managed through Firebase Authentication.
+Users should avoid putting passwords, PINs or other highly sensitive credentials in requests or chat messages.
 
-3.3 Communication Information
+4. How We Use Information
 
-Altrafloat processes messages exchanged between Agents and Liquidity Officers.
+AltraFloat uses information as necessary to:
+- Create and manage Agent and Liquidity Officer accounts.
+- Authenticate users and manage account access.
+- Maintain account authorization and availability information.
+- Facilitate requests and communication between users.
+- Display in-app notifications.
+- Maintain request, message and account records.
+- Respond to support and privacy requests.
+- Protect the application and investigate suspected misuse.
+- Meet applicable legal obligations.
 
-Messages may contain:
+5. Money Exchanges
 
-- Requested transaction amounts.
-- Mobile-money network information.
-- Request details.
-- Other information voluntarily shared by participants.
+AltraFloat is a communication and coordination platform. It does not itself receive, hold, transfer or process money exchanged between users.
 
-3.4 Device and Technical Information
+Any money exchange is arranged and carried out by the participating parties outside the application. Users may include transaction amounts or mobile-money details in information they voluntarily submit.
 
-The application may process:
+6. How Information May Be Shared
 
-- Device notification tokens.
-- Device platform information.
-- Notification registration information.
-- Relevant technical information required for security and application functionality.
+AltraFloat does not sell users' personal information.
 
-3.5 Security and Account Information
+Information may be processed by service providers that support the application, including Google and Firebase services used for authentication, database storage and related functionality.
 
-Altrafloat may process information relating to:
+The public account-deletion request page uses FormSubmit to forward submitted contact information and requests to the privacy contact email. Submitting that form does not itself automatically delete an account; requests must be reviewed and handled through the applicable account-deletion process.
 
-- Login and authentication events.
-- Account authorization.
-- Suspicious activities.
-- Account restrictions and suspensions.
-- Security investigations.
-- Administrative actions.
+Information may also be disclosed where required by law or where disclosure is reasonably necessary to address security, fraud or legal concerns.
 
-The precise technical information collected by Firebase and other service providers will be described according to the services actually configured.
+7. International Processing
 
-4. Information We Do Not Intentionally Collect
+Third-party providers may process or store information in locations outside Ghana. The exact locations applicable to the configured services have not been confirmed in this policy.
 
-In the current application design:
+Where international processing occurs, AltraFloat intends to address applicable legal requirements and safeguards.
 
-- Registration does not require a phone number.
-- The application does not request users' precise GPS location.
-- The application does not intentionally collect approximate location for ordinary app functionality.
-- The application does not process users' money or conduct money transfers.
+8. Chat and Communication Privacy
 
-Technical service providers may independently process network or security information, such as IP-related information, as necessary to provide their services. This must be verified against the actual configuration.
+Messages are stored to support communication between participating Agents and Liquidity Officers. Users should understand that messages are available to the participants in the relevant conversation and may remain in application records or device caches.
 
-5. How We Use Personal Information
+Users should communicate responsibly and avoid sharing information that is not necessary for the coordination activity.
 
-Altrafloat uses personal information for legitimate operational and security purposes, including:
+9. Data Retention and Account Deletion
 
-1. Registering and authenticating users.
-2. Verifying email addresses.
-3. Managing Agent and Liquidity Officer accounts.
-4. Managing Agent categories and Liquidity Officer authorization.
-5. Facilitating communication between Agents and Liquidity Officers.
-6. Processing and displaying requests.
-7. Delivering application notifications.
-8. Detecting suspicious activity.
-9. Investigating complaints and reported misconduct.
-10. Protecting accounts and platform security.
-11. Responding to privacy requests.
-12. Complying with applicable legal obligations.
+AltraFloat retains personal information for as long as reasonably necessary for application operation, account management, security, dispute handling and applicable legal obligations.
 
-6. How Altrafloat Handles Money Exchanges
+The exact retention period may differ depending on the type of information. No fixed automatic deletion period is promised by this policy.
 
-Altrafloat provides a communication and coordination platform.
-
-Money exchanges take place outside the application between the participating parties.
-
-Altrafloat does not receive, hold, transfer or process the exchanged money through the application.
-
-Transaction amounts and mobile-money network details may appear in messages exchanged between users.
-
-7. Registration and Account Approval
-
-Agents
-
-Agents register, verify their email addresses and may access the application after successful verification.
-
-Liquidity Officers
-
-Liquidity Officers must verify their email addresses and wait for Altrafloat Admin approval before receiving account access.
-
-Users will receive appropriate registration and authorization notifications.
-
-8. Information Sharing
-
-Altrafloat does not currently share users' personal information with advertising or marketing companies for advertising purposes.
-
-Personal information may be processed by technology service providers necessary to operate the application.
-
-These include Google and Firebase services.
-
-The final list of service providers, their processing roles and applicable safeguards will be confirmed before publication.
-
-Future advertising or marketing partnerships will require an updated privacy notice and any consent or other lawful basis required by applicable law.
-
-Altrafloat does not authorize staff to disclose users' personal information outside the business without proper authorization or a lawful requirement.
-
-9. International Data Processing
-
-Altrafloat uses Google and Firebase services whose data centres are located outside Ghana.
-
-Consequently, some personal information may be stored or processed outside Ghana.
-
-Altrafloat will take appropriate steps to address applicable legal requirements and safeguards for international data transfers.
-
-The exact countries and processing locations will depend on the configured services and their applicable terms.
-
-10. Chat Privacy and Administrative Access
-
-Messages exchanged between Agents and Liquidity Officers are intended to remain private between the participating users.
-
-However, authorized Altrafloat personnel may review relevant messages when reasonably necessary to:
-
-- Investigate complaints.
-- Investigate suspected fraud.
-- Address impersonation.
-- Investigate security incidents.
-- Resolve account-related disputes.
-
-Access must be restricted to authorized personnel and legitimate administrative purposes.
-
-Where appropriate and legally permitted, users will be notified when their messages are reviewed.
-
-11. Fraud Prevention and Account Security
-
-Altrafloat may use account and activity information to identify suspicious behaviour and help protect the platform.
-
-Automated systems may identify unusual activity and trigger predefined warnings or restrictions.
-
-The Altrafloat Admin may review cases and make administrative decisions.
-
-Where automated findings and administrative reviews disagree, the Admin has final review authority.
-
-Users may contact the Admin to request clarification or appeal account restrictions.
-
-12. Account Suspension and Blocking
-
-Altrafloat may temporarily restrict accounts during investigations.
-
-Accounts confirmed to be involved in serious fraud, impersonation, repeated abuse or serious violations of platform rules may be permanently banned.
-
-Affected users will receive appropriate notification, subject to applicable legal and security restrictions.
-
-Users may appeal suspension or blocking decisions through the Altrafloat Admin.
-
-13. Account Information Changes
-
-Users may request changes to their registered email address and username, subject to appropriate verification and system rules.
-
-Agents must contact the Admin to request changes to their Agent category.
-
-Liquidity Officers must contact the Admin to request changes to their registered name or Liquidity Officer ID.
-
-Users may change or reset their passwords through the available Firebase Authentication processes.
-
-14. Notifications and Emails
-
-Altrafloat uses in-app notifications for ordinary application activities, including:
-
-- New requests.
-- Request acceptance.
-- Chat messages.
-
-Account-related email notifications may include:
-
-- Successful Agent registration.
-- Liquidity Officer registration approval or rejection.
-- Account suspension or reactivation.
-- Password changes and resets.
-- Email address changes.
-- Security alerts.
-- Account deletion notifications.
-- Important Privacy Policy and Terms & Conditions updates.
-
-The actual email service provider will be identified according to the final implementation.
-
-Firebase and Resend are the proposed email-service options.
-
-15. Account Inactivity and Deletion
-
-Accounts belonging to Agents and Liquidity Officers may become eligible for deletion after two consecutive years without login.
-
-Before permanent deletion:
-
-1. The user will receive 30 days' advance notice.
-2. A reminder will be sent after 15 days.
-3. The account will remain accessible during the notice period.
-4. The user may log in normally.
-5. Logging in during the notice period cancels the pending deletion and restarts the two-year inactivity period.
-
-This policy is subject to applicable legal requirements and necessary retention obligations.
-
-16. Account Session Security
-
-Altrafloat intends to automatically sign users out after 30 consecutive days without activity.
-
-Users can log in again using their existing credentials.
-
-Additional planned security measures include notifications for new or unrecognized devices and the ability to review and terminate unfamiliar sessions.
-
-These measures will be described as operational features only after implementation is verified.
-
-17. Data Retention
-
-Altrafloat retains personal information for as long as reasonably necessary for the purposes for which it was collected.
-
-Information may be retained while an account remains active.
-
-After account deletion, limited information may be retained where necessary to:
-
-- Meet legal obligations.
-- Resolve disputes.
-- Investigate fraud.
-- Address security incidents.
-- Protect the rights of Altrafloat and its users.
-
-Privacy-request records are intended to be retained for three years after resolution, subject to applicable legal requirements.
-
-Specific retention periods for messages, device tokens, authentication records and other data will be established and verified before publication.
-
-18. User Privacy Rights
-
-Subject to applicable law, users may request:
-
-1. Access to their personal information.
-2. Correction of inaccurate or outdated information.
-3. Deletion of personal information.
-4. Information about how their information is processed.
-5. Withdrawal of consent for optional processing.
-6. An objection to applicable processing activities.
-7. Review of significant decisions made through automated processing.
-
-Withdrawing consent for optional activities, such as future marketing, should not automatically result in loss of ordinary account access.
-
-Some information may need to be retained where required by law or necessary for legitimate security and legal purposes.
-
-19. Privacy Requests
-
-Users may submit privacy requests to:
+Users who wish to request account deletion may contact:
 
 altratradingbusiness@gmail.com
 
-Altrafloat intends to:
+The public account-deletion request page may also be used to submit a request. A request may require identity or account verification. Some information may need to be retained where required by law or reasonably necessary for security, dispute resolution or legal purposes.
 
-- Acknowledge receipt by email.
-- Verify the identity of the requester.
-- Review the request.
-- Aim to respond within 30 days, subject to applicable legal deadlines.
-- Explain any delay and provide an expected response date where necessary.
+Submitting a request does not mean deletion has already taken place. Users will be informed of the outcome through an appropriate communication channel.
 
-The business will maintain records of privacy requests and their resolution.
+10. Security
 
-20. Staff Access and Confidentiality
+AltraFloat uses Firebase and other technical services to support authentication, storage and application functionality.
 
-Access to personal information is restricted to authorized personnel.
+Reasonable technical and organizational measures are intended to protect personal information against unauthorized access, loss, misuse, alteration or disclosure. However, no electronic system can guarantee absolute security.
 
-Altrafloat intends to require:
+Users are responsible for keeping their sign-in credentials confidential and should report suspected unauthorized account access.
 
-- Individual staff login credentials.
-- Access limited to assigned responsibilities.
-- Confidentiality agreements.
-- Data-protection training.
-- Proper authorization before external disclosure.
+11. User Privacy Rights
 
-Shared staff credentials should not be used to access personal information.
+Subject to applicable law, users may have the right to:
+- Request access to their personal information.
+- Request correction of inaccurate information.
+- Request deletion of personal information.
+- Ask how their information is being used.
+- Object to or request limits on certain processing where applicable.
+- Raise a concern or complaint about how their information is handled.
 
-21. Security Measures
+Some information may need to be retained where a legal obligation or legitimate security purpose applies.
 
-Altrafloat uses Firebase and other appropriate technical services to support account authentication, data storage and notifications.
+12. Third-Party Services
 
-The business will maintain appropriate technical and organizational safeguards to protect personal information against unauthorized access, loss, misuse, alteration or disclosure.
+AltraFloat relies on third-party technology services, including Google and Firebase. The account-deletion request page also uses FormSubmit to forward submitted requests.
 
-No electronic system can guarantee absolute security.
+Those providers may process information under their own applicable terms and privacy practices. Their services and processing arrangements may change as the application develops.
 
-Security incidents will be handled in accordance with applicable legal obligations. Users and the Data Protection Commission will be notified where required by law.
+13. Privacy Complaints
 
-22. Advertising and Marketing
-
-Altrafloat does not currently operate the proposed external advertising and marketing data-sharing arrangement.
-
-If advertising or marketing partnerships are introduced in the future, the Privacy Policy will be updated to explain the relevant information processing, recipients, purposes and available user choices.
-
-23. Third-Party Services
-
-Altrafloat relies on third-party technology services, including Google and Firebase.
-
-Other service providers may be introduced where necessary for application functionality.
-
-Their involvement and relevant data-processing arrangements will be reviewed before implementation.
-
-24. Privacy Complaints
-
-Users who believe their personal information has been mishandled may contact Altrafloat through:
+For privacy questions, requests or complaints, contact:
 
 altratradingbusiness@gmail.com
 
-Users may also complain to Ghana's Data Protection Commission.
+Users may also contact Ghana's Data Protection Commission:
 
-The Commission is responsible for overseeing compliance with Ghana's Data Protection Act, 2012 (Act 843).
+https://dpc.gov.gh/
 
-Official website: https://dpc.gov.gh/
+14. Changes to This Privacy Policy
 
-25. Updates to This Privacy Policy
+AltraFloat will review and update this Privacy Policy when its operations, technology, services or legal obligations change.
 
-Altrafloat may update this Privacy Policy when its operations, technology, services or legal obligations change.
+In particular, when a new feature or application change affects the personal information AltraFloat collects, uses, stores or shares, this Privacy Policy will be updated to explain the relevant changes.
 
-Users will receive email notifications when the Privacy Policy is updated.
+Material changes will be communicated through the application or another appropriate channel, where applicable. The updated policy will identify its effective date.
 
-Notifications will include a summary of important changes and information about where to read the updated document.
+15. Contact Information
 
-Previous versions will remain available for reference in the application's Privacy & Security section.
+Business Operator:
+ALTRA BLACK AND WHITE TRADING BUSINESS
 
-The documents will be provided in English at launch.
+Business Address:
+New Achimota, Tantra Hills, Greater Accra, Ghana
 
-26. Contact Information
+Privacy Contact:
+altratradingbusiness@gmail.com
 
-For privacy-related requests:
+General Support:
+altrafloat@gmail.com
 
-Email: altratradingbusiness@gmail.com
-
-For general application support:
-
-Email: altrafloat@gmail.com
-
-Business Operator: AALTRA BLACK AND WHITE TRADING BUSINESS
-
-Address: New Achimota, Tantra Hills, Greater Accra, Ghana.
-
-
----
-
-End of Privacy Policy Draft''';
+End of Privacy Policy''';
 
 const String termsConditionsText = '''
 ALTRAFLOAT
 
 TERMS & CONDITIONS
 
-Business Operator: AALTRA BLACK AND WHITE TRADING BUSINESS
+Business Operator: ALTRA BLACK AND WHITE TRADING BUSINESS
 Business Address: New Achimota, Tantra Hills, Greater Accra, Ghana
 Support Email: altrafloat@gmail.com
 Privacy Email: altratradingbusiness@gmail.com
@@ -427,7 +220,7 @@ Users who do not agree to these terms must not use the application.
 
 2. About Altrafloat
 
-Altrafloat is a digital communication and coordination platform operated by AALTRA BLACK AND WHITE TRADING BUSINESS.
+Altrafloat is a digital communication and coordination platform operated by ALTRA BLACK AND WHITE TRADING BUSINESS.
 
 The platform connects two principal categories of users:
 
@@ -537,6 +330,47 @@ Users must independently verify transaction details before proceeding.
 Altrafloat does not guarantee that another user will complete an arrangement or fulfil an independently agreed obligation.
 
 Nothing in this section removes any responsibility or liability that applicable law places on Altrafloat.
+
+8.1 Wrong Transactions, Disputes and Refunds
+
+Responsibility of Agents and Liquidity Officers
+
+Agents and Liquidity Officers are responsible for exercising care when communicating, submitting requests and carrying out transactions with one another.
+
+Both parties must independently verify transaction amounts, recipient details, mobile-money network information and other relevant instructions before completing a transaction.
+
+Wrong Transactions and Financial Losses
+
+Altrafloat is not responsible for incorrect payments, mistaken transfers, failed arrangements or financial losses arising from transactions independently carried out between users, except where applicable law provides otherwise.
+
+The users involved are responsible for taking appropriate steps to resolve transaction errors or misunderstandings.
+
+Initial Administrative Review
+
+When a wrong transaction, disagreement, suspected fraud or misunderstanding is reported, an Altrafloat Administrator may conduct an initial review of the incident.
+
+This review may include examining relevant application requests, available chat records, account information and other platform records reasonably available to the Administrator.
+
+The purpose is to understand the report, assess possible misuse and determine whether platform-related action is appropriate. This review is not a guarantee of recovery, a formal financial investigation or a promise to resolve the users' financial dispute.
+
+Refunds and Repayment
+
+Altrafloat does not undertake to pay, reimburse or refund money lost in transactions between users.
+
+Any repayment or financial settlement is primarily a matter for the participating Agent and Liquidity Officer to address through appropriate channels, subject to applicable law.
+
+Altrafloat cannot guarantee that money involved in an incorrect transaction will be recovered.
+
+Platform Safety and Monitoring
+
+Altrafloat may introduce appropriate warnings, safeguards, communication controls, account reviews and monitoring measures to help reduce fraud, misuse, misleading instructions and transaction misunderstandings.
+
+Users must provide accurate information and reasonably cooperate with platform reviews. Altrafloat may take appropriate action against accounts involved in suspected fraud, impersonation, abuse or violations of these Terms.
+
+Legal Rights
+
+Nothing in this section excludes or limits any responsibility Altrafloat is legally required to accept, or any rights users cannot legally waive under applicable Ghanaian law.
+
 
 9. User Responsibilities
 
@@ -731,7 +565,7 @@ Users should read the Privacy Policy before using Altrafloat.
 
 22. Intellectual Property
 
-The Altrafloat application, its branding, logos, designs, software and original content are owned by or lawfully used by AALTRA BLACK AND WHITE TRADING BUSINESS or the relevant rights holders.
+The Altrafloat application, its branding, logos, designs, software and original content are owned by or lawfully used by ALTRA BLACK AND WHITE TRADING BUSINESS or the relevant rights holders.
 
 Users may not copy, reproduce, modify, distribute or commercially exploit protected application materials without appropriate permission.
 
@@ -794,7 +628,7 @@ For privacy-related requests:
 
 altratradingbusiness@gmail.com
 
-Business Operator: AALTRA BLACK AND WHITE TRADING BUSINESS
+Business Operator: ALTRA BLACK AND WHITE TRADING BUSINESS
 
 Address: New Achimota, Tantra Hills, Greater Accra, Ghana.
 
@@ -1105,7 +939,7 @@ class _LegalDocumentScaffold extends StatelessWidget {
 
       if (line == 'Agents' ||
           line == 'Liquidity Officers' ||
-          line == 'End of Privacy Policy Draft' ||
+          line == 'End of Privacy Policy' ||
           line == 'END OF ALTRAFLOAT TERMS & CONDITIONS') {
         widgets.add(
           Padding(
