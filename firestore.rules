@@ -25,7 +25,7 @@ service cloud.firestore {
     function isValidAuthorizedProfile(userId, role, profile) {
       return profile.uid == userId
         && profile.role == role
-        && profile.authorized == true
+        && (role == 'Agent' || profile.authorized == true)
         && profile.id is string
         && validRegistrationId(role, profile.id)
         && hasValidRegistration(userId, role, profile.id);
@@ -201,6 +201,9 @@ service cloud.firestore {
           (
             get(requestPath).data.agentUid == request.auth.uid
             && isAuthorizedForRole('Agent')
+            && get(
+              /databases/$(database)/documents/users/$(request.auth.uid)
+            ).data.authorized == true
           )
           || (
             get(requestPath).data.loUid == request.auth.uid
@@ -476,6 +479,38 @@ service cloud.firestore {
         );
     }
 
+    function validDashboardControls(data) {
+      return data.keys().hasAll([
+          'noticeEnabled', 'noticeText', 'features', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'noticeEnabled', 'noticeText', 'features', 'updatedAt'
+        ])
+        && data.noticeEnabled is bool
+        && data.noticeText is string
+        && data.noticeText.size() <= 3000
+        && data.features is map
+        && data.features.keys().hasAll([
+          'agentHome', 'agentRequests', 'agentChat', 'agentMore',
+          'loHome', 'loRequests', 'loHistory', 'loChat', 'loMore'
+        ])
+        && data.features.keys().hasOnly([
+          'agentHome', 'agentRequests', 'agentChat', 'agentMore',
+          'loHome', 'loRequests', 'loHistory', 'loChat', 'loMore'
+        ])
+        && data.features.agentHome is bool
+        && data.features.agentRequests is bool
+        && data.features.agentChat is bool
+        && data.features.agentMore is bool
+        && data.features.loHome is bool
+        && data.features.loRequests is bool
+        && data.features.loHistory is bool
+        && data.features.loChat is bool
+        && data.features.loMore is bool
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function validUserProfile(userId) {
       return request.resource.data.keys().hasAll([
           'uid', 'username', 'email', 'role', 'id', 'category', 'authorized'
@@ -630,14 +665,24 @@ service cloud.firestore {
       allow create: if isOwner(userId)
         && validUserProfile(userId)
         && request.resource.data.authorized == false;
-      allow update: if isOwner(userId)
-        && validUserProfile(userId)
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.id == resource.data.id
-        && (
-          (!resource.data.keys().hasAny(['authorized'])
-            && request.resource.data.authorized == false)
-          || request.resource.data.authorized == resource.data.authorized
+      allow update: if (
+          isAdmin()
+          && resource.data.role in ['Agent', 'Liquidity Officer']
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['authorized'])
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['authorized'])
+          && request.resource.data.authorized is bool
+        ) || (
+          isOwner(userId)
+          && validUserProfile(userId)
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.id == resource.data.id
+          && (
+            (!resource.data.keys().hasAny(['authorized'])
+              && request.resource.data.authorized == false)
+            || request.resource.data.authorized == resource.data.authorized
+          )
         );
       allow delete: if false;
     }
@@ -803,7 +848,21 @@ service cloud.firestore {
 
       allow create, update: if isOwner(userId)
         && isAuthorizedForRole('Agent')
+        && get(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.authorized == true
         && validAgentPresence(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    match /platformConfig/{configId} {
+      allow get: if isAdmin() && configId == 'dashboardControls';
+      allow list: if false;
+
+      allow create, update: if isAdmin()
+        && configId == 'dashboardControls'
+        && validDashboardControls(request.resource.data);
 
       allow delete: if false;
     }
