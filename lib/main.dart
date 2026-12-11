@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'services/notification_service.dart';
 import 'services/chat_service.dart' as cs;
 import 'screens/legal_documents_page.dart';
+import 'screens/support_chat_page.dart';
 import 'firebase_options.dart';
 import 'widgets/announcements_section.dart';
 
@@ -2226,6 +2227,22 @@ class _AgentDashboardState extends State<AgentDashboard> {
         ListTile(
           leading: const CircleAvatar(
             backgroundColor: Color(0xFFF2F2F2),
+            child: Icon(Icons.support_agent, color: Colors.black),
+          ),
+          title: const Text('Contact Admin'),
+          subtitle: const Text('Get help from AltraFloat Admin'),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const SupportChatPage(role: 'Agent'),
+              ),
+            );
+          },
+        ),
+        ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: Color(0xFFF2F2F2),
             child: Icon(Icons.settings, color: Colors.black),
           ),
           title: const Text('Settings'),
@@ -4079,6 +4096,31 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
                   onTap: () {
                     Navigator.pop(context);
                     _openSettingsPage();
+                  },
+                ),
+                ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFF2F2F2),
+                    child: Icon(Icons.support_agent, color: Colors.black),
+                  ),
+                  title: const Text(
+                    'Contact Admin',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SupportChatPage(
+                          role: 'Liquidity Officer',
+                        ),
+                      ),
+                    );
                   },
                 ),
                 ListTile(

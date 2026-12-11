@@ -503,6 +503,127 @@ service cloud.firestore {
         && request.auth.token.get('admin', false) == true;
     }
 
+    function isSupportRole(role) {
+      return role in ['Agent', 'Liquidity Officer'];
+    }
+
+    function canAccessSupportConversation(uid) {
+      let conversationPath =
+        /databases/$(database)/documents/supportConversations/$(uid);
+      return request.auth != null
+        && exists(conversationPath)
+        && (
+          isAdmin()
+          || (
+            uid == request.auth.uid
+            && get(conversationPath).data.uid == request.auth.uid
+            && isAuthorizedForRole(get(conversationPath).data.role)
+          )
+        );
+    }
+
+    function validSupportConversationCreate(uid) {
+      let data = request.resource.data;
+      return request.auth != null
+        && uid == request.auth.uid
+        && data.keys().hasAll([
+          'uid', 'role', 'status', 'createdAt', 'updatedAt',
+          'lastMessage', 'lastMessageAt', 'lastSenderUid',
+          'lastMessageId'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'role', 'status', 'createdAt', 'updatedAt',
+          'lastMessage', 'lastMessageAt', 'lastSenderUid',
+          'lastMessageId'
+        ])
+        && data.uid == request.auth.uid
+        && isSupportRole(data.role)
+        && isAuthorizedForRole(data.role)
+        && data.status == 'open'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && data.lastMessageAt == request.time
+        && data.lastMessage == ''
+        && data.lastSenderUid == ''
+        && data.lastMessageId == '';
+    }
+
+    function validSupportConversationUpdate(uid) {
+      let data = request.resource.data;
+      let messagePath =
+        /databases/$(database)/documents/supportConversations/$(uid)/messages/$(data.lastMessageId);
+
+      return request.auth != null
+        && resource.data.uid == uid
+        && (
+          isAdmin()
+          || (
+            uid == request.auth.uid
+            && isAuthorizedForRole(resource.data.role)
+          )
+        )
+        && data.uid == resource.data.uid
+        && data.role == resource.data.role
+        && data.status == resource.data.status
+        && data.lastMessage is string
+        && data.lastMessage.size() > 0
+        && data.lastMessage.size() <= 4000
+        && data.lastSenderUid == request.auth.uid
+        && data.lastMessageId is string
+        && data.lastMessageId.size() > 0
+        && data.lastMessageAt == request.time
+        && data.updatedAt == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly([
+            'lastMessage', 'lastMessageAt', 'lastSenderUid',
+            'lastMessageId', 'updatedAt'
+          ])
+        && !exists(messagePath)
+        && existsAfter(messagePath)
+        && getAfter(messagePath).data.senderUid == request.auth.uid
+        && getAfter(messagePath).data.text == data.lastMessage
+        && getAfter(messagePath).data.createdAt == request.time;
+    }
+
+    function validSupportMessageCreate(uid, messageId) {
+      let conversationPath =
+        /databases/$(database)/documents/supportConversations/$(uid);
+      let conversation = getAfter(conversationPath).data;
+      let data = request.resource.data;
+
+      return request.auth != null
+        && existsAfter(conversationPath)
+        && data.keys().hasAll([
+          'senderUid', 'senderRole', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'senderUid', 'senderRole', 'text', 'createdAt'
+        ])
+        && data.senderUid == request.auth.uid
+        && data.text is string
+        && data.text.size() > 0
+        && data.text.size() <= 4000
+        && data.createdAt == request.time
+        && conversation.uid == uid
+        && conversation.lastMessageId == messageId
+        && conversation.lastSenderUid == request.auth.uid
+        && conversation.lastMessage == data.text
+        && conversation.lastMessageAt == request.time
+        && conversation.updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && data.senderRole == 'Admin'
+          )
+          || (
+            uid == request.auth.uid
+            && data.senderRole == conversation.role
+            && isAuthorizedForRole(conversation.role)
+          )
+        );
+    }
+
+
     match /users/{userId} {
       allow get: if isOwner(userId) || isAdmin();
       allow list: if isAdmin();
@@ -596,6 +717,26 @@ service cloud.firestore {
         allow update: if validRecipientReadReceipt(requestId)
           || validRecipientDeliveryReceipt(requestId);
         allow delete: if false;
+      }
+    }
+
+    match /supportConversations/{uid} {
+      allow get: if isAdmin()
+        || (
+          request.auth != null
+          && uid == request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && isAuthorizedForRole(resource.data.role)
+        );
+      allow list: if isAdmin();
+      allow create: if validSupportConversationCreate(uid);
+      allow update: if validSupportConversationUpdate(uid);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if canAccessSupportConversation(uid);
+        allow create: if validSupportMessageCreate(uid, messageId);
+        allow update, delete: if false;
       }
     }
 
