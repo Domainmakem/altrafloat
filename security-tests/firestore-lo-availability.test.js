@@ -84,7 +84,7 @@ beforeEach(async () => {
       username: 'Test Agent',
       role: 'Agent',
       id: 'A12345678',
-      authorized: false,
+      authorized: true,
     });
 
     await setDoc(doc(db, 'registrationIds', 'A12345678'), {

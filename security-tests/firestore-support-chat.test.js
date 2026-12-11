@@ -54,8 +54,8 @@ async function seedUsers() {
   await testEnv.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     const users = [
-      ['agent-one', 'Agent', 'A1234', false],
-      ['agent-two', 'Agent', 'B1234', false],
+      ['agent-one', 'Agent', 'A1234', true],
+      ['agent-two', 'Agent', 'B1234', true],
       ['officer-one', 'Liquidity Officer', 'S0123456', true],
     ];
 

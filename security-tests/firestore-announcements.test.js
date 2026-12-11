@@ -78,7 +78,7 @@ async function seedData() {
       role: 'Agent',
       id: 'A1234',
       category: 'Test',
-      authorized: false,
+      authorized: true,
     });
 
     await db.doc('registrationIds/A1234').set({

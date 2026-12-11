@@ -68,7 +68,7 @@ beforeEach(async () => {
       role: 'Agent',
       id: 'A12345678',
       category: 'Test',
-      authorized: false,
+      authorized: true,
     });
 
     await setDoc(doc(db, 'registrationIds', 'A12345678'), {
@@ -96,7 +96,7 @@ beforeEach(async () => {
       role: 'Agent',
       id: 'B12345678',
       category: 'Test',
-      authorized: false,
+      authorized: true,
     });
 
     await setDoc(doc(db, 'registrationIds', 'B12345678'), {
@@ -704,4 +704,17 @@ test('An acceptance notification cannot be created without accepting the request
   });
 
   await assertFails(batch.commit());
+});
+
+test('A pending Agent cannot check a conversation for an accepted request', async () => {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(
+      doc(context.firestore(), 'users', AGENT_UID),
+      { authorized: false },
+    );
+  });
+
+  await assertFails(
+    getDoc(doc(authenticatedDb(AGENT_UID), 'conversations', REQUEST_ID)),
+  );
 });

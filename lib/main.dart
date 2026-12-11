@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'services/agent_presence_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -206,7 +208,7 @@ class AppStorage {
         !matchesProfile(data, uid: profileRef.id, role: role, id: id)) {
       return null;
     }
-    if (role == 'Liquidity Officer' && data?['authorized'] != true) {
+    if (data?['authorized'] != true) {
       if (distinguishPendingAuthorization) {
         throw ProfileAwaitingAuthorizationException();
       }
@@ -233,7 +235,7 @@ class AppStorage {
     String? id,
   }) =>
       matchesProfile(data, uid: uid, role: role, id: id) &&
-      (role == 'Agent' || data?['authorized'] == true);
+      data?['authorized'] == true;
 
   static bool matchesProfile(
     Map<String, dynamic>? data, {
@@ -1636,13 +1638,14 @@ class AgentDashboard extends StatefulWidget {
   State<AgentDashboard> createState() => _AgentDashboardState();
 }
 
-class _AgentDashboardState extends State<AgentDashboard> {
+class _AgentDashboardState extends State<AgentDashboard> with WidgetsBindingObserver {
   int selectedIndex = 0;
   bool _checkingAuthorization = true;
   bool _isAuthorized = false;
   bool _authorizationVerificationFailed = false;
   String? _dashboardDataError;
   bool _isLoggingOut = false;
+  final AgentPresenceService _presenceService = AgentPresenceService();
   Map<String, String> profile = {
     'username': 'Altrafloat User',
     'email': '',
@@ -1659,6 +1662,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadDashboardState();
   }
 
@@ -1683,6 +1687,8 @@ class _AgentDashboardState extends State<AgentDashboard> {
         _isAuthorized = true;
         _checkingAuthorization = false;
       });
+
+      await _markAgentOnline();
 
       await _requestsSubscription?.cancel();
       await _officersSubscription?.cancel();
@@ -1735,6 +1741,41 @@ class _AgentDashboardState extends State<AgentDashboard> {
     }
   }
 
+  Future<void> _markAgentOnline() async {
+    try {
+      await _presenceService.markOnline();
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('Could not update Agent online presence: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+    }
+  }
+
+  Future<void> _markAgentOffline() async {
+    try {
+      await _presenceService.markOffline();
+    } catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('Could not update Agent offline presence: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_isAuthorized || _isLoggingOut) return;
+
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_markAgentOnline());
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(_markAgentOffline());
+    }
+  }
+
   void _showDashboardDataError(String message) {
     if (!mounted || _isLoggingOut || FirebaseAuth.instance.currentUser == null) return;
     setState(() => _dashboardDataError = message);
@@ -1745,6 +1786,9 @@ class _AgentDashboardState extends State<AgentDashboard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_markAgentOffline());
+    _presenceService.dispose();
     _requestsSubscription?.cancel();
     _officersSubscription?.cancel();
     super.dispose();
@@ -1778,6 +1822,7 @@ class _AgentDashboardState extends State<AgentDashboard> {
     ScaffoldMessenger.of(context).clearSnackBars();
     await _requestsSubscription?.cancel();
     await _officersSubscription?.cancel();
+    await _markAgentOffline();
     await FirebaseAuth.instance.signOut();
     if (!mounted) return;
 
