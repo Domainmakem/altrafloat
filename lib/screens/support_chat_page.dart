@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/support_chat_service.dart';
 
@@ -90,6 +91,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
       ),
       body: Column(
         children: [
+          _buildPhoneSupport(),
           Container(
             width: double.infinity,
             color: Colors.white,
@@ -152,6 +154,85 @@ class _SupportChatPageState extends State<SupportChatPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _callSupport(String number) async {
+    try {
+      final uri = Uri(scheme: 'tel', path: number);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open the phone dialler.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not start the call. Please try again.')),
+      );
+    }
+  }
+
+  Widget _buildPhoneSupport() {
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+      color: Colors.white,
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.support_agent, color: Colors.black87),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '24/7 Phone Support',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Prefer to call? Contact our support team anytime.',
+              style: TextStyle(fontSize: 12, color: Colors.black54),
+            ),
+            const Divider(height: 18),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text(
+                '050 441 5648',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              trailing: const Icon(Icons.call, color: Colors.black87),
+              onTap: () => _callSupport('0504415648'),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: const Text(
+                '027 165 4148',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              trailing: const Icon(Icons.call, color: Colors.black87),
+              onTap: () => _callSupport('0271654148'),
+            ),
+          ],
+        ),
       ),
     );
   }
