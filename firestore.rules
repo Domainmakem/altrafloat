@@ -6,6 +6,299 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
+    function validReportedMessage(data) {
+      return !data.keys().hasAny(['messageId'])
+        || (
+          data.messageId is string
+          && exists(
+            /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId)
+          )
+          && get(
+            /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId)
+          ).data.senderUid == data.reportedUid
+        );
+    }
+
+    function validConversationReportCore(data, reportId) {
+      let requestPath =
+        /databases/$(database)/documents/requests/$(data.requestId);
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(data.requestId);
+      let conversation = get(conversationPath).data;
+      let requestData = get(requestPath).data;
+
+      return reportId is string
+        && reportId.size() > 0
+        && reportId.size() <= 128
+        && data.keys().hasAll([
+          'requestId', 'reporterUid', 'reportedUid',
+          'reason', 'description', 'createdAt', 'status'
+        ])
+        && data.keys().hasOnly([
+          'requestId', 'reporterUid', 'reportedUid',
+          'reason', 'description', 'messageId',
+          'createdAt', 'status'
+        ])
+        && request.auth != null
+        && data.requestId is string
+        && data.reporterUid == request.auth.uid
+        && data.reportedUid is string
+        && data.reportedUid != data.reporterUid
+        && exists(requestPath)
+        && exists(conversationPath)
+        && conversation.requestId == data.requestId
+        && conversation.agentUid == requestData.agentUid
+        && conversation.loUid == requestData.loUid
+        && conversation.participantUids.hasAll([
+          conversation.agentUid,
+          conversation.loUid
+        ])
+        && (
+          (
+            data.reporterUid == conversation.agentUid
+            && data.reportedUid == conversation.loUid
+            && isAuthorizedForRole('Agent')
+            && get(
+              /databases/$(database)/documents/users/$(request.auth.uid)
+            ).data.authorized == true
+          )
+          || (
+            data.reporterUid == conversation.loUid
+            && data.reportedUid == conversation.agentUid
+            && isAuthorizedForRole('Liquidity Officer')
+          )
+        )
+        && data.reason in [
+          'harassment',
+          'scam_or_fraud',
+          'threats',
+          'inappropriate_content',
+          'spam',
+          'other'
+        ]
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.createdAt == request.time
+        && data.status == 'pending'
+        && validReportedMessage(data);
+    }
+
+    function validReportCreate(reportId) {
+      let data = request.resource.data;
+      let markerPath =
+        /databases/$(database)/documents/moderationAccess/$(data.requestId);
+      let markerAfter = getAfter(markerPath).data;
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(data.requestId);
+      let conversation = get(conversationPath).data;
+
+      return validConversationReportCore(data, reportId)
+        && existsAfter(markerPath)
+        && markerAfter.requestId == data.requestId
+        && markerAfter.agentUid == conversation.agentUid
+        && markerAfter.loUid == conversation.loUid
+        && markerAfter.active == true
+        && markerAfter.lastReportId == reportId
+        && markerAfter.lastAction == 'report_created'
+        && markerAfter.updatedAt == request.time
+        && (
+          (
+            !exists(markerPath)
+            && markerAfter.activeCount == 1
+            && markerAfter.createdAt == request.time
+          )
+          || (
+            exists(markerPath)
+            && markerAfter.activeCount
+              == get(markerPath).data.activeCount + 1
+            && markerAfter.createdAt
+              == get(markerPath).data.createdAt
+          )
+        );
+    }
+
+    function validAdminReportReviewUpdate(reportId) {
+      let changes =
+        request.resource.data.diff(resource.data).affectedKeys();
+      let markerPath =
+        /databases/$(database)/documents/moderationAccess/$(resource.data.requestId);
+      let markerBefore = get(markerPath).data;
+      let markerAfter = getAfter(markerPath).data;
+      let newStatus = request.resource.data.status;
+      let closesReport = newStatus in ['resolved', 'dismissed'];
+
+      return isAdmin()
+        && resource.data.status in ['pending', 'reviewed']
+        && (
+          (
+            resource.data.status == 'pending'
+            && newStatus in ['reviewed', 'resolved', 'dismissed']
+          )
+          || (
+            resource.data.status == 'reviewed'
+            && newStatus in ['resolved', 'dismissed']
+          )
+        )
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.resolution is string
+        && request.resource.data.resolution.size() <= 2000
+        && changes.hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'resolution'
+        ])
+        && markerBefore.active == true
+        && markerBefore.activeCount is int
+        && markerBefore.activeCount > 0
+        && (
+          (
+            !closesReport
+            && markerAfter.active == true
+            && markerAfter.activeCount == markerBefore.activeCount
+          )
+          || (
+            closesReport
+            && markerAfter.lastReportId == reportId
+            && markerAfter.lastAction == 'report_closed'
+            && markerAfter.activeCount == markerBefore.activeCount - 1
+            && markerAfter.active == (markerAfter.activeCount > 0)
+            && markerAfter.updatedAt == request.time
+          )
+        );
+    }
+
+    function validMarkerCreate(requestId) {
+      let data = request.resource.data;
+      let reportPath =
+        /databases/$(database)/documents/conversationReports/$(data.lastReportId);
+      let reportAfter = getAfter(reportPath).data;
+      let conversationPath =
+        /databases/$(database)/documents/conversations/$(requestId);
+      let conversation = get(conversationPath).data;
+
+      return data.keys().hasAll([
+          'requestId', 'agentUid', 'loUid',
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestId', 'agentUid', 'loUid',
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'createdAt', 'updatedAt'
+        ])
+        && data.requestId == requestId
+        && data.agentUid == conversation.agentUid
+        && data.loUid == conversation.loUid
+        && data.activeCount == 1
+        && data.active == true
+        && data.lastAction == 'report_created'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && existsAfter(reportPath)
+        && validConversationReportCore(reportAfter, data.lastReportId)
+        && reportAfter.requestId == requestId;
+    }
+
+    function validMarkerReportCreateUpdate(requestId) {
+      let reportId = request.resource.data.lastReportId;
+      let reportPath =
+        /databases/$(database)/documents/conversationReports/$(reportId);
+      let reportAfter = getAfter(reportPath).data;
+      let changes =
+        request.resource.data.diff(resource.data).affectedKeys();
+
+      return request.auth != null
+        && request.resource.data.keys().hasAll([
+          'requestId', 'agentUid', 'loUid',
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'requestId', 'agentUid', 'loUid',
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.requestId == requestId
+        && request.resource.data.agentUid == resource.data.agentUid
+        && request.resource.data.loUid == resource.data.loUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.lastAction == 'report_created'
+        && request.resource.data.active == true
+        && request.resource.data.activeCount == resource.data.activeCount + 1
+        && request.resource.data.updatedAt == request.time
+        && changes.hasOnly([
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'updatedAt'
+        ])
+        && !exists(reportPath)
+        && existsAfter(reportPath)
+        && validConversationReportCore(reportAfter, reportId)
+        && reportAfter.requestId == requestId
+        && reportAfter.reporterUid == request.auth.uid;
+    }
+
+    function validMarkerReportCloseUpdate(requestId) {
+      let reportId = request.resource.data.lastReportId;
+      let reportPath =
+        /databases/$(database)/documents/conversationReports/$(reportId);
+      let reportBefore = get(reportPath).data;
+      let reportAfter = getAfter(reportPath).data;
+      let reportChanges =
+        reportAfter.diff(reportBefore).affectedKeys();
+      let markerChanges =
+        request.resource.data.diff(resource.data).affectedKeys();
+
+      return isAdmin()
+        && resource.data.active == true
+        && resource.data.activeCount is int
+        && resource.data.activeCount > 0
+        && request.resource.data.keys().hasAll([
+          'requestId', 'agentUid', 'loUid',
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'requestId', 'agentUid', 'loUid',
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.requestId == requestId
+        && request.resource.data.agentUid == resource.data.agentUid
+        && request.resource.data.loUid == resource.data.loUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.lastAction == 'report_closed'
+        && request.resource.data.activeCount == resource.data.activeCount - 1
+        && request.resource.data.active == (request.resource.data.activeCount > 0)
+        && request.resource.data.updatedAt == request.time
+        && markerChanges.hasOnly([
+          'activeCount', 'active', 'lastReportId',
+          'lastAction', 'updatedAt'
+        ])
+        && exists(reportPath)
+        && existsAfter(reportPath)
+        && reportBefore.requestId == requestId
+        && reportBefore.status in ['pending', 'reviewed']
+        && reportAfter.requestId == requestId
+        && reportAfter.status in ['resolved', 'dismissed']
+        && reportAfter.reviewedBy == request.auth.uid
+        && reportAfter.reviewedAt == request.time
+        && reportAfter.resolution is string
+        && reportAfter.resolution.size() <= 2000
+        && reportChanges.hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'resolution'
+        ]);
+    }
+
+    function hasModerationAccess(requestId) {
+      let markerPath =
+        /databases/$(database)/documents/moderationAccess/$(requestId);
+
+      return isAdmin()
+        && exists(markerPath)
+        && get(markerPath).data.requestId == requestId
+        && get(markerPath).data.active == true
+        && get(markerPath).data.activeCount > 0;
+    }
+
     function validRegistrationId(role, registrationId) {
       return (role == 'Agent'
           && registrationId.matches('^[A-Z][0-9]{1,8}$'))
@@ -201,6 +494,9 @@ service cloud.firestore {
           (
             get(requestPath).data.agentUid == request.auth.uid
             && isAuthorizedForRole('Agent')
+            && get(
+              /databases/$(database)/documents/users/$(request.auth.uid)
+            ).data.authorized == true
           )
           || (
             get(requestPath).data.loUid == request.auth.uid
@@ -476,6 +772,38 @@ service cloud.firestore {
         );
     }
 
+    function validDashboardControls(data) {
+      return data.keys().hasAll([
+          'noticeEnabled', 'noticeText', 'features', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'noticeEnabled', 'noticeText', 'features', 'updatedAt'
+        ])
+        && data.noticeEnabled is bool
+        && data.noticeText is string
+        && data.noticeText.size() <= 3000
+        && data.features is map
+        && data.features.keys().hasAll([
+          'agentHome', 'agentRequests', 'agentChat', 'agentMore',
+          'loHome', 'loRequests', 'loHistory', 'loChat', 'loMore'
+        ])
+        && data.features.keys().hasOnly([
+          'agentHome', 'agentRequests', 'agentChat', 'agentMore',
+          'loHome', 'loRequests', 'loHistory', 'loChat', 'loMore'
+        ])
+        && data.features.agentHome is bool
+        && data.features.agentRequests is bool
+        && data.features.agentChat is bool
+        && data.features.agentMore is bool
+        && data.features.loHome is bool
+        && data.features.loRequests is bool
+        && data.features.loHistory is bool
+        && data.features.loChat is bool
+        && data.features.loMore is bool
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     function validUserProfile(userId) {
       return request.resource.data.keys().hasAll([
           'uid', 'username', 'email', 'role', 'id', 'category', 'authorized'
@@ -630,14 +958,24 @@ service cloud.firestore {
       allow create: if isOwner(userId)
         && validUserProfile(userId)
         && request.resource.data.authorized == false;
-      allow update: if isOwner(userId)
-        && validUserProfile(userId)
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.id == resource.data.id
-        && (
-          (!resource.data.keys().hasAny(['authorized'])
-            && request.resource.data.authorized == false)
-          || request.resource.data.authorized == resource.data.authorized
+      allow update: if (
+          isAdmin()
+          && resource.data.role in ['Agent', 'Liquidity Officer']
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['authorized'])
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['authorized'])
+          && request.resource.data.authorized is bool
+        ) || (
+          isOwner(userId)
+          && validUserProfile(userId)
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.id == resource.data.id
+          && (
+            (!resource.data.keys().hasAny(['authorized'])
+              && request.resource.data.authorized == false)
+            || request.resource.data.authorized == resource.data.authorized
+          )
         );
       allow delete: if false;
     }
@@ -703,7 +1041,7 @@ service cloud.firestore {
       ) || (
         exists(/databases/$(database)/documents/conversations/$(requestId))
         && canAccessConversation(resource.data)
-      );
+      ) || hasModerationAccess(requestId);
       allow list: if canAccessConversation(resource.data);
       allow create: if validConversation(request.resource.data, requestId)
         && request.resource.data.createdAt == request.time
@@ -712,7 +1050,8 @@ service cloud.firestore {
       allow update, delete: if false;
 
       match /messages/{messageId} {
-        allow get, list: if canAccessConversationMessages(requestId);
+        allow get, list: if canAccessConversationMessages(requestId)
+          || hasModerationAccess(requestId);
         allow create: if validNewMessage(request.resource.data, requestId);
         allow update: if validRecipientReadReceipt(requestId)
           || validRecipientDeliveryReceipt(requestId);
@@ -782,6 +1121,60 @@ service cloud.firestore {
       allow create: if isAdmin() && validAnnouncementCreate();
       allow update: if isAdmin() && validAnnouncementUpdate();
       allow delete: if isAdmin();
+    }
+
+    match /agentPresence/{userId} {
+      function validAgentPresence(data) {
+        return data.keys().hasAll([
+            'uid', 'role', 'online', 'lastSeen'
+          ])
+          && data.keys().hasOnly([
+            'uid', 'role', 'online', 'lastSeen'
+          ])
+          && data.uid == userId
+          && data.role == 'Agent'
+          && data.online is bool
+          && data.lastSeen is timestamp
+          && data.lastSeen == request.time;
+      }
+
+      allow get, list: if isAdmin();
+
+      allow create, update: if isOwner(userId)
+        && isAuthorizedForRole('Agent')
+        && get(
+          /databases/$(database)/documents/users/$(userId)
+        ).data.authorized == true
+        && validAgentPresence(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    match /platformConfig/{configId} {
+      allow get: if isAdmin() && configId == 'dashboardControls';
+      allow list: if false;
+
+      allow create, update: if isAdmin()
+        && configId == 'dashboardControls'
+        && validDashboardControls(request.resource.data);
+
+      allow delete: if false;
+    }
+
+    match /conversationReports/{reportId} {
+      allow get, list: if isAdmin();
+      allow create: if validReportCreate(reportId);
+      allow update: if validAdminReportReviewUpdate(reportId);
+      allow delete: if false;
+    }
+
+    match /moderationAccess/{requestId} {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow create: if validMarkerCreate(requestId);
+      allow update: if validMarkerReportCreateUpdate(requestId)
+        || validMarkerReportCloseUpdate(requestId);
+      allow delete: if false;
     }
 
     match /notifications/{notificationId} {
