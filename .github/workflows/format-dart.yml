@@ -1,6 +1,9 @@
 name: Format Main App Dart Files
 
 on:
+  push:
+    branches:
+      - recovery/admin-controls-firestore-fix
   workflow_dispatch:
 
 permissions:
