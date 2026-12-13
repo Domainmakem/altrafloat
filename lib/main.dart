@@ -4843,13 +4843,18 @@ class _ChatPageState extends State<ChatPage> {
         ),
       );
     } catch (error) {
+      final failure = error is cs.ChatServiceException
+          ? error.failure.name
+          : error.runtimeType.toString();
+
+      if (kDebugMode) debugPrint('Message report failed: $failure');
+
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not submit the report. Please try again.'),
+        SnackBar(
+          content: Text('Report failed: $failure'),
         ),
       );
-      if (kDebugMode) debugPrint('Message report failed: $error');
     } finally {
       if (mounted) {
         setState(() => _reportingMessageIds.remove(message.id));
