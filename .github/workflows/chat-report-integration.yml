@@ -67,6 +67,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          emulator-boot-timeout: 900
+          disable-linux-hw-accel: auto
           disable-animations: true
           script: |
             flutter test integration_test/chat_service_report_test.dart \
