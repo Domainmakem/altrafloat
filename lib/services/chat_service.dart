@@ -330,11 +330,11 @@ class ChatService {
     try {
       final conversationRef =
           _firestore.collection('conversations').doc(requestId);
+      final requestRef =
+          _firestore.collection('requests').doc(requestId);
       final messageRef = _messages(requestId).doc(messageId);
       final reporterProfileRef =
           _firestore.collection('users').doc(reporterUid);
-      final reportedProfileRef =
-          _firestore.collection('users').doc(reportedUid);
       final markerRef =
           _firestore.collection('moderationAccess').doc(requestId);
       final reportRef =
@@ -344,22 +344,27 @@ class ChatService {
         // All reads happen before any writes in this transaction.
         final conversationSnapshot =
             await transaction.get(conversationRef);
+        final requestSnapshot = await transaction.get(requestRef);
         final messageSnapshot = await transaction.get(messageRef);
         final markerSnapshot = await transaction.get(markerRef);
         final reporterProfileSnapshot =
             await transaction.get(reporterProfileRef);
-        final reportedProfileSnapshot =
-            await transaction.get(reportedProfileRef);
 
         final conversation = conversationSnapshot.data();
+        final requestData = requestSnapshot.data();
         final message = messageSnapshot.data();
         final reporterProfile = reporterProfileSnapshot.data();
-        final reportedProfile = reportedProfileSnapshot.data();
 
         if (!conversationSnapshot.exists || conversation == null) {
           throw const ChatServiceException(
             ChatServiceFailure.notFound,
             'The conversation could not be found.',
+          );
+        }
+        if (!requestSnapshot.exists || requestData == null) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'The original request could not be verified.',
           );
         }
         if (!messageSnapshot.exists || message == null) {
@@ -400,36 +405,46 @@ class ChatService {
           );
         }
 
-        if (!reporterProfileSnapshot.exists ||
-            reporterProfile == null ||
-            !reportedProfileSnapshot.exists ||
-            reportedProfile == null) {
+        if (requestData['agentUid'] != agentUid ||
+            requestData['loUid'] != loUid ||
+            requestData['status'] != 'accepted') {
           throw const ChatServiceException(
             ChatServiceFailure.failedPrecondition,
-            'User profile information is unavailable.',
+            'The original request does not match this conversation.',
           );
         }
 
+        if (!reporterProfileSnapshot.exists ||
+            reporterProfile == null) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'Reporter profile information is unavailable.',
+          );
+        }
+
+        // Only the reporter's own private profile is read by the client.
+        // The other participant's name comes from the protected request.
         final reporterName = reporterProfile['username'];
         final reporterRole = reporterProfile['role'];
-        final reportedName = reportedProfile['username'];
-        final reportedRole = reportedProfile['role'];
+        final reportedName = reporterUid == agentUid
+            ? requestData['loName']
+            : requestData['agentName'];
+        final reportedRole =
+            reporterUid == agentUid ? 'Liquidity Officer' : 'Agent';
         final messageText = message['text'];
         final messageCreatedAt = message['createdAt'];
 
         final expectedReporterRole =
             reporterUid == agentUid ? 'Agent' : 'Liquidity Officer';
-        final expectedReportedRole =
-            reporterUid == agentUid ? 'Liquidity Officer' : 'Agent';
 
-        if (reporterProfile['uid'] != reporterUid ||
-            reportedProfile['uid'] != reportedUid ||
+        if (requestData['agentName'] is! String ||
+            requestData['loName'] is! String ||
+            reporterProfile['uid'] != reporterUid ||
             reporterName is! String ||
             reporterName.trim().isEmpty ||
             reporterRole != expectedReporterRole ||
             reportedName is! String ||
             reportedName.trim().isEmpty ||
-            reportedRole != expectedReportedRole ||
             messageText is! String ||
             messageText.length > 4000 ||
             messageCreatedAt is! Timestamp) {

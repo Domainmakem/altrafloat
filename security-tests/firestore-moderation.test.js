@@ -103,8 +103,11 @@ beforeEach(async () => {
     });
 
     await setDoc(doc(db, 'requests', REQUEST_ID), {
+      requestId: REQUEST_ID,
       agentUid: AGENT_UID,
+      agentName: 'Test Agent',
       loUid: LO_UID,
+      loName: 'Test Officer',
       status: 'accepted',
     });
   });
@@ -185,41 +188,46 @@ async function createReport({
 async function createEvidenceReport({
   evidence = {},
   omitMessageId = false,
+  reporterUid = AGENT_UID,
+  reportedUid = LO_UID,
+  reportId = REPORT_ID,
+  incrementExistingMarker = false,
 } = {}) {
-  const db = authenticatedDb(AGENT_UID);
-  const messageId = 'evidence-message-001';
-  const messageText = 'The original message being reported.';
+  const db = authenticatedDb(reporterUid);
+  const messageId = `evidence-${reportId}`;
+  const messageText = `Original message evidence for ${reportId}.`;
   const messageCreatedAt = new Date('2026-12-13T09:00:00.000Z');
 
   await testEnv.withSecurityRulesDisabled(async (context) => {
     await setDoc(
-      doc(
-        context.firestore(),
-        'conversations',
-        REQUEST_ID,
-        'messages',
-        messageId,
-      ),
+      doc(context.firestore(), 'conversations', REQUEST_ID,
+        'messages', messageId),
       {
-        senderUid: LO_UID,
+        senderUid: reportedUid,
         text: messageText,
         createdAt: messageCreatedAt,
       },
     );
   });
 
+  const reporterIsAgent = reporterUid === AGENT_UID;
+  const reporterName = reporterIsAgent ? 'Test Agent' : 'Test Officer';
+  const reporterRole = reporterIsAgent ? 'Agent' : 'Liquidity Officer';
+  const reportedName = reportedUid === AGENT_UID ? 'Test Agent' : 'Test Officer';
+  const reportedRole = reportedUid === AGENT_UID ? 'Agent' : 'Liquidity Officer';
+
   const report = {
     requestId: REQUEST_ID,
-    reporterUid: AGENT_UID,
-    reportedUid: LO_UID,
+    reporterUid,
+    reportedUid,
     reason: 'harassment',
     description: 'Evidence validation test',
     createdAt: serverTimestamp(),
     status: 'pending',
-    reporterName: 'Test Agent',
-    reporterRole: 'Agent',
-    reportedName: 'Test Officer',
-    reportedRole: 'Liquidity Officer',
+    reporterName,
+    reporterRole,
+    reportedName,
+    reportedRole,
     messageText,
     messageCreatedAt,
     ...evidence,
@@ -227,24 +235,45 @@ async function createEvidenceReport({
 
   if (!omitMessageId) report.messageId = messageId;
 
+  const markerRef = doc(db, 'moderationAccess', REQUEST_ID);
   const marker = {
     requestId: REQUEST_ID,
     agentUid: AGENT_UID,
     loUid: LO_UID,
-    activeCount: 1,
+    activeCount: incrementExistingMarker ? 2 : 1,
     active: true,
-    lastReportId: REPORT_ID,
+    lastReportId: reportId,
     lastAction: 'report_created',
-    createdAt: serverTimestamp(),
+    ...(incrementExistingMarker
+      ? {}
+      : { createdAt: serverTimestamp() }),
     updatedAt: serverTimestamp(),
   };
 
   const batch = writeBatch(db);
-  batch.set(doc(db, 'conversationReports', REPORT_ID), report);
-  batch.set(doc(db, 'moderationAccess', REQUEST_ID), marker);
+  batch.set(doc(db, 'conversationReports', reportId), report);
+
+  if (incrementExistingMarker) {
+    batch.update(markerRef, marker);
+  } else {
+    batch.set(markerRef, marker);
+  }
 
   return batch.commit();
 }
+
+test('Report creation is rejected when the request is no longer accepted', async () => {
+  await createConversation();
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(
+      doc(context.firestore(), 'requests', REQUEST_ID),
+      { status: 'declined' },
+    );
+  });
+
+  await assertFails(createReport());
+});
 
 test('Authorized Agent can create a report and its access marker atomically', async () => {
   await createConversation();
@@ -352,6 +381,29 @@ test('Valid message evidence and trusted profile snapshots are accepted', async 
   await assertSucceeds(createEvidenceReport());
 });
 
+test('Reported name uses the protected request snapshot after a profile username change', async () => {
+  await createConversation();
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(
+      doc(context.firestore(), 'users', LO_UID),
+      { username: 'Updated Officer Name' },
+    );
+  });
+
+  // The report must retain the name recorded when the request was created.
+  await assertSucceeds(createEvidenceReport());
+});
+
+test('Agents cannot read another participant or another Agent private profile', async () => {
+  const agentDb = authenticatedDb(AGENT_UID);
+  const outsiderDb = authenticatedDb(OUTSIDER_UID);
+
+  await assertFails(getDoc(doc(agentDb, 'users', LO_UID)));
+  await assertFails(getDoc(doc(outsiderDb, 'users', AGENT_UID)));
+  await assertSucceeds(getDoc(doc(agentDb, 'users', AGENT_UID)));
+});
+
 test('Forged message text or participant identity snapshots are rejected', async () => {
   await createConversation();
 
@@ -372,6 +424,52 @@ test('Forged message text or participant identity snapshots are rejected', async
       evidence: { reportedRole: 'Agent' },
     }),
   );
+});
+
+test('Authorized Liquidity Officer can submit exact Agent message evidence', async () => {
+  await createConversation();
+
+  await assertSucceeds(createEvidenceReport({
+    reporterUid: LO_UID,
+    reportedUid: AGENT_UID,
+    reportId: 'lo-evidence-report-001',
+  }));
+
+  const admin = adminDb();
+  const snapshot = await getDoc(
+    doc(admin, 'conversationReports', 'lo-evidence-report-001'),
+  );
+
+  assert.equal(snapshot.data().reporterUid, LO_UID);
+  assert.equal(snapshot.data().reportedUid, AGENT_UID);
+  assert.equal(snapshot.data().reporterRole, 'Liquidity Officer');
+  assert.equal(snapshot.data().reportedRole, 'Agent');
+  assert.equal(snapshot.data().reportedName, 'Test Agent');
+  assert.equal(
+    snapshot.data().messageText,
+    'Original message evidence for lo-evidence-report-001.',
+  );
+});
+
+test('Second evidence-backed report increments the existing marker', async () => {
+  await createConversation();
+
+  await assertSucceeds(createEvidenceReport());
+
+  await assertSucceeds(createEvidenceReport({
+    reportId: 'evidence-report-002',
+    incrementExistingMarker: true,
+  }));
+
+  const admin = adminDb();
+  const marker = await getDoc(
+    doc(admin, 'moderationAccess', REQUEST_ID),
+  );
+
+  assert.equal(marker.data().activeCount, 2);
+  assert.equal(marker.data().active, true);
+  assert.equal(marker.data().lastReportId, 'evidence-report-002');
+  assert.equal(marker.data().lastAction, 'report_created');
 });
 
 test('Evidence fields without a message ID are rejected', async () => {

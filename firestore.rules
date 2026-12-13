@@ -11,10 +11,13 @@ service cloud.firestore {
         /databases/$(database)/documents/users/$(data.reporterUid);
       let reportedPath =
         /databases/$(database)/documents/users/$(data.reportedUid);
+      let requestPath =
+        /databases/$(database)/documents/requests/$(data.requestId);
       let messagePath =
         /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId);
       let reporter = get(reporterPath).data;
       let reported = get(reportedPath).data;
+      let requestData = get(requestPath).data;
       let message = get(messagePath).data;
 
       return (
@@ -34,9 +37,14 @@ service cloud.firestore {
         && reporter.uid == data.reporterUid
         && reported.uid == data.reportedUid
         && reporter.username is string
-        && reported.username is string
+        && requestData.agentName is string
+        && requestData.loName is string
         && data.reporterName == reporter.username
-        && data.reportedName == reported.username
+        && data.reportedName == (
+          data.reportedUid == conversation.agentUid
+            ? requestData.agentName
+            : requestData.loName
+        )
         && data.reporterRole == reporter.role
         && data.reportedRole == reported.role
         && data.reporterRole
@@ -87,6 +95,7 @@ service cloud.firestore {
         && conversation.requestId == data.requestId
         && conversation.agentUid == requestData.agentUid
         && conversation.loUid == requestData.loUid
+        && requestData.status == 'accepted'
         && conversation.participantUids.hasAll([
           conversation.agentUid,
           conversation.loUid
