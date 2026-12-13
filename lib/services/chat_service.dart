@@ -293,6 +293,162 @@ class ChatService {
       throw ChatServiceException(ChatServiceFailure.unknown, error.toString());
     }
   }
+
+  /// Reports a specific message and opens/increments its moderation marker.
+  /// Firestore rules independently validate the reporter, participants,
+  /// message sender, report fields, and atomic marker update.
+  Future<void> reportMessage({
+    required String requestId,
+    required String messageId,
+    required String reportedUid,
+    required String reason,
+    required String description,
+  }) async {
+    final reporterUid = _requireUser();
+    const allowedReasons = {
+      'harassment',
+      'scam_or_fraud',
+      'threats',
+      'inappropriate_content',
+      'spam',
+      'other',
+    };
+    final normalizedDescription = description.trim();
+
+    if (requestId.trim().isEmpty ||
+        messageId.trim().isEmpty ||
+        reportedUid.trim().isEmpty ||
+        !allowedReasons.contains(reason) ||
+        normalizedDescription.isEmpty ||
+        normalizedDescription.length > 2000) {
+      throw const ChatServiceException(
+        ChatServiceFailure.invalidArgument,
+        'Please provide a valid report reason and explanation.',
+      );
+    }
+
+    try {
+      final conversationRef =
+          _firestore.collection('conversations').doc(requestId);
+      final messageRef = _messages(requestId).doc(messageId);
+      final markerRef =
+          _firestore.collection('moderationAccess').doc(requestId);
+      final reportRef =
+          _firestore.collection('conversationReports').doc();
+
+      await _firestore.runTransaction((transaction) async {
+        // All reads happen before any writes in this transaction.
+        final conversationSnapshot =
+            await transaction.get(conversationRef);
+        final messageSnapshot = await transaction.get(messageRef);
+        final markerSnapshot = await transaction.get(markerRef);
+
+        final conversation = conversationSnapshot.data();
+        final message = messageSnapshot.data();
+
+        if (!conversationSnapshot.exists || conversation == null) {
+          throw const ChatServiceException(
+            ChatServiceFailure.notFound,
+            'The conversation could not be found.',
+          );
+        }
+        if (!messageSnapshot.exists || message == null) {
+          throw const ChatServiceException(
+            ChatServiceFailure.notFound,
+            'The message could not be found.',
+          );
+        }
+
+        final agentUid = conversation['agentUid'];
+        final loUid = conversation['loUid'];
+        final participants = conversation['participantUids'];
+
+        if (agentUid is! String ||
+            loUid is! String ||
+            participants is! List ||
+            !participants.contains(agentUid) ||
+            !participants.contains(loUid) ||
+            participants.length != 2) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'The conversation participant details are invalid.',
+          );
+        }
+
+        final expectedReportedUid = reporterUid == agentUid
+            ? loUid
+            : reporterUid == loUid
+                ? agentUid
+                : null;
+
+        if (expectedReportedUid == null ||
+            expectedReportedUid != reportedUid ||
+            message['senderUid'] != reportedUid) {
+          throw const ChatServiceException(
+            ChatServiceFailure.unauthorized,
+            'Only the other participant’s message can be reported.',
+          );
+        }
+
+        final marker = markerSnapshot.data();
+        if (markerSnapshot.exists &&
+            (marker == null ||
+                marker['requestId'] != requestId ||
+                marker['agentUid'] != agentUid ||
+                marker['loUid'] != loUid ||
+                marker['activeCount'] is! int ||
+                (marker['activeCount'] as int) < 0)) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'The moderation record is invalid. Please contact support.',
+          );
+        }
+
+        transaction.set(reportRef, {
+          'requestId': requestId,
+          'reporterUid': reporterUid,
+          'reportedUid': reportedUid,
+          'reason': reason,
+          'description': normalizedDescription,
+          'messageId': messageId,
+          'createdAt': FieldValue.serverTimestamp(),
+          'status': 'pending',
+        });
+
+        if (markerSnapshot.exists) {
+          transaction.update(markerRef, {
+            'activeCount': (marker!['activeCount'] as int) + 1,
+            'active': true,
+            'lastReportId': reportRef.id,
+            'lastAction': 'report_created',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } else {
+          transaction.set(markerRef, {
+            'requestId': requestId,
+            'agentUid': agentUid,
+            'loUid': loUid,
+            'activeCount': 1,
+            'active': true,
+            'lastReportId': reportRef.id,
+            'lastAction': 'report_created',
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
+      });
+    } on ChatServiceException {
+      rethrow;
+    } on FirebaseException catch (error) {
+      throw _convertFirebaseError(error);
+    } catch (error) {
+      throw ChatServiceException(
+        ChatServiceFailure.unknown,
+        error.toString(),
+      );
+    }
+  }
+
   Future<void> markDelivered({
     required String requestId,
     required String messageId,

@@ -4725,6 +4725,138 @@ class _ChatPageState extends State<ChatPage> {
     }
   }
 
+
+  final Set<String> _reportingMessageIds = {};
+
+  Future<void> _reportLiveMessage(cs.ChatMessage message) async {
+    if (_reportingMessageIds.contains(message.id)) return;
+
+    final explanationController = TextEditingController();
+    String? selectedReason;
+
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Report message'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Why are you reporting this message?'),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: selectedReason,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Reason',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'harassment',
+                      child: Text('Harassment'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'scam_or_fraud',
+                      child: Text('Scam or fraud'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'threats',
+                      child: Text('Threats'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'inappropriate_content',
+                      child: Text('Inappropriate content'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'spam',
+                      child: Text('Spam'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'other',
+                      child: Text('Other'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    setDialogState(() => selectedReason = value);
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: explanationController,
+                  maxLength: 2000,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Short explanation',
+                    hintText: 'Explain why this message should be reviewed.',
+                    border: OutlineInputBorder(),
+                    alignLabelWithHint: true,
+                  ),
+                  onChanged: (_) => setDialogState(() {}),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: selectedReason == null ||
+                      explanationController.text.trim().isEmpty
+                  ? null
+                  : () {
+                      Navigator.pop(dialogContext, {
+                        'reason': selectedReason!,
+                        'description':
+                            explanationController.text.trim(),
+                      });
+                    },
+              child: const Text('Submit report'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    explanationController.dispose();
+
+    if (!mounted || result == null) return;
+
+    setState(() => _reportingMessageIds.add(message.id));
+    try {
+      await _effectiveChatService.reportMessage(
+        requestId: widget.chatId,
+        messageId: message.id,
+        reportedUid: message.senderUid,
+        reason: result['reason']!,
+        description: result['description']!,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Message reported. The admin team can review it.'),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not submit the report. Please try again.'),
+        ),
+      );
+      if (kDebugMode) debugPrint('Message report failed: $error');
+    } finally {
+      if (mounted) {
+        setState(() => _reportingMessageIds.remove(message.id));
+      }
+    }
+  }
+
   void _handleIncomingReceipts(List<cs.ChatMessage> items) {
     final myUid =
         widget.currentUid ??
@@ -4958,6 +5090,34 @@ class _ChatPageState extends State<ChatPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (!isMine)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: PopupMenuButton<String>(
+                      tooltip: 'Message options',
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      iconSize: 19,
+                      icon: const Icon(
+                        Icons.more_vert,
+                        color: greyText,
+                      ),
+                      onSelected: (value) {
+                        if (value == 'report') {
+                          _reportLiveMessage(message);
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem<String>(
+                          value: 'report',
+                          child: Text('Report message'),
+                        ),
+                      ],
+                    ),
+                  ),
                 Text(
                   message.text,
                   style: TextStyle(

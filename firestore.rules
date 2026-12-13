@@ -1169,7 +1169,29 @@ service cloud.firestore {
     }
 
     match /moderationAccess/{requestId} {
-      allow get: if isAdmin();
+      allow get: if isAdmin() || (
+        request.auth != null
+        && exists(
+          /databases/$(database)/documents/conversations/$(requestId)
+        )
+        && (
+          (
+            request.auth.uid == get(
+              /databases/$(database)/documents/conversations/$(requestId)
+            ).data.agentUid
+            && isAuthorizedForRole('Agent')
+            && get(
+              /databases/$(database)/documents/users/$(request.auth.uid)
+            ).data.authorized == true
+          )
+          || (
+            request.auth.uid == get(
+              /databases/$(database)/documents/conversations/$(requestId)
+            ).data.loUid
+            && isAuthorizedForRole('Liquidity Officer')
+          )
+        )
+      );
       allow list: if false;
       allow create: if validMarkerCreate(requestId);
       allow update: if validMarkerReportCreateUpdate(requestId)

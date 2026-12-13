@@ -205,6 +205,46 @@ test('Authorized Liquidity Officer can report the assigned Agent', async () => {
   );
 });
 
+
+
+test('Agent and Liquidity Officer can read their own moderation marker only', async () => {
+  await createConversation();
+  await assertSucceeds(createReport());
+
+  const agentDb = authenticatedDb(AGENT_UID);
+  const loDb = authenticatedDb(LO_UID);
+  const outsiderDb = authenticatedDb(OUTSIDER_UID);
+
+  await assertSucceeds(
+    getDoc(doc(agentDb, 'moderationAccess', REQUEST_ID)),
+  );
+  await assertSucceeds(
+    getDoc(doc(loDb, 'moderationAccess', REQUEST_ID)),
+  );
+  await assertFails(
+    getDoc(doc(outsiderDb, 'moderationAccess', REQUEST_ID)),
+  );
+});
+
+test('Participants cannot read report documents; admin can', async () => {
+  await createConversation();
+  await assertSucceeds(createReport());
+
+  const agentDb = authenticatedDb(AGENT_UID);
+  const loDb = authenticatedDb(LO_UID);
+  const dbAdmin = adminDb();
+
+  await assertFails(
+    getDoc(doc(agentDb, 'conversationReports', REPORT_ID)),
+  );
+  await assertFails(
+    getDoc(doc(loDb, 'conversationReports', REPORT_ID)),
+  );
+  await assertSucceeds(
+    getDoc(doc(dbAdmin, 'conversationReports', REPORT_ID)),
+  );
+});
+
 test('Revoked Agent cannot create a moderation report', async () => {
   await createConversation();
 
