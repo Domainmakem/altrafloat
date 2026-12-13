@@ -6,17 +6,52 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    function validReportedMessage(data) {
-      return !data.keys().hasAny(['messageId'])
-        || (
-          data.messageId is string
-          && exists(
-            /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId)
-          )
-          && get(
-            /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId)
-          ).data.senderUid == data.reportedUid
-        );
+    function validReportedMessage(data, conversation) {
+      let reporterPath =
+        /databases/$(database)/documents/users/$(data.reporterUid);
+      let reportedPath =
+        /databases/$(database)/documents/users/$(data.reportedUid);
+      let messagePath =
+        /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId);
+      let reporter = get(reporterPath).data;
+      let reported = get(reportedPath).data;
+      let message = get(messagePath).data;
+
+      return (
+        !data.keys().hasAny(['messageId'])
+        && !data.keys().hasAny([
+          'reporterName', 'reporterRole',
+          'reportedName', 'reportedRole',
+          'messageText', 'messageCreatedAt'
+        ])
+      ) || (
+        data.messageId is string
+        && data.keys().hasAll([
+          'reporterName', 'reporterRole',
+          'reportedName', 'reportedRole',
+          'messageText', 'messageCreatedAt'
+        ])
+        && reporter.uid == data.reporterUid
+        && reported.uid == data.reportedUid
+        && reporter.username is string
+        && reported.username is string
+        && data.reporterName == reporter.username
+        && data.reportedName == reported.username
+        && data.reporterRole == reporter.role
+        && data.reportedRole == reported.role
+        && data.reporterRole
+          == (data.reporterUid == conversation.agentUid
+            ? 'Agent' : 'Liquidity Officer')
+        && data.reportedRole
+          == (data.reportedUid == conversation.agentUid
+            ? 'Agent' : 'Liquidity Officer')
+        && message.senderUid == data.reportedUid
+        && message.text is string
+        && message.text.size() <= 4000
+        && data.messageText == message.text
+        && message.createdAt is timestamp
+        && data.messageCreatedAt == message.createdAt
+      );
     }
 
     function validConversationReportCore(data, reportId) {
@@ -37,6 +72,9 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'requestId', 'reporterUid', 'reportedUid',
           'reason', 'description', 'messageId',
+          'reporterName', 'reporterRole',
+          'reportedName', 'reportedRole',
+          'messageText', 'messageCreatedAt',
           'createdAt', 'status'
         ])
         && request.auth != null
@@ -80,7 +118,7 @@ service cloud.firestore {
         && data.description.size() <= 2000
         && data.createdAt == request.time
         && data.status == 'pending'
-        && validReportedMessage(data);
+        && validReportedMessage(data, conversation);
     }
 
     function validReportCreate(reportId) {
@@ -194,8 +232,13 @@ service cloud.firestore {
         && data.createdAt == request.time
         && data.updatedAt == request.time
         && existsAfter(reportPath)
-        && validConversationReportCore(reportAfter, data.lastReportId)
-        && reportAfter.requestId == requestId;
+        && reportAfter.requestId == requestId
+        && reportAfter.reporterUid == request.auth.uid
+        && reportAfter.status == 'pending'
+        && reportAfter.createdAt == request.time
+        && reportAfter.reportedUid
+          == (request.auth.uid == conversation.agentUid
+            ? conversation.loUid : conversation.agentUid);
     }
 
     function validMarkerReportCreateUpdate(requestId) {
@@ -231,9 +274,13 @@ service cloud.firestore {
         ])
         && !exists(reportPath)
         && existsAfter(reportPath)
-        && validConversationReportCore(reportAfter, reportId)
         && reportAfter.requestId == requestId
-        && reportAfter.reporterUid == request.auth.uid;
+        && reportAfter.reporterUid == request.auth.uid
+        && reportAfter.status == 'pending'
+        && reportAfter.createdAt == request.time
+        && reportAfter.reportedUid
+          == (request.auth.uid == resource.data.agentUid
+            ? resource.data.loUid : resource.data.agentUid);
     }
 
     function validMarkerReportCloseUpdate(requestId) {

@@ -182,6 +182,70 @@ async function createReport({
   return batch.commit();
 }
 
+async function createEvidenceReport({
+  evidence = {},
+  omitMessageId = false,
+} = {}) {
+  const db = authenticatedDb(AGENT_UID);
+  const messageId = 'evidence-message-001';
+  const messageText = 'The original message being reported.';
+  const messageCreatedAt = new Date('2026-12-13T09:00:00.000Z');
+
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(
+      doc(
+        context.firestore(),
+        'conversations',
+        REQUEST_ID,
+        'messages',
+        messageId,
+      ),
+      {
+        senderUid: LO_UID,
+        text: messageText,
+        createdAt: messageCreatedAt,
+      },
+    );
+  });
+
+  const report = {
+    requestId: REQUEST_ID,
+    reporterUid: AGENT_UID,
+    reportedUid: LO_UID,
+    reason: 'harassment',
+    description: 'Evidence validation test',
+    createdAt: serverTimestamp(),
+    status: 'pending',
+    reporterName: 'Test Agent',
+    reporterRole: 'Agent',
+    reportedName: 'Test Officer',
+    reportedRole: 'Liquidity Officer',
+    messageText,
+    messageCreatedAt,
+    ...evidence,
+  };
+
+  if (!omitMessageId) report.messageId = messageId;
+
+  const marker = {
+    requestId: REQUEST_ID,
+    agentUid: AGENT_UID,
+    loUid: LO_UID,
+    activeCount: 1,
+    active: true,
+    lastReportId: REPORT_ID,
+    lastAction: 'report_created',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'conversationReports', REPORT_ID), report);
+  batch.set(doc(db, 'moderationAccess', REQUEST_ID), marker);
+
+  return batch.commit();
+}
+
 test('Authorized Agent can create a report and its access marker atomically', async () => {
   await createConversation();
 
@@ -280,6 +344,41 @@ test('Reporter cannot attach a message sent by the reporter as evidence against 
 
   await assertFails(
     createReport({ messageId: 'wrong-sender-message' }),
+  );
+});
+
+test('Valid message evidence and trusted profile snapshots are accepted', async () => {
+  await createConversation();
+  await assertSucceeds(createEvidenceReport());
+});
+
+test('Forged message text or participant identity snapshots are rejected', async () => {
+  await createConversation();
+
+  await assertFails(
+    createEvidenceReport({
+      evidence: { messageText: 'A forged message' },
+    }),
+  );
+
+  await assertFails(
+    createEvidenceReport({
+      evidence: { reporterName: 'A different person' },
+    }),
+  );
+
+  await assertFails(
+    createEvidenceReport({
+      evidence: { reportedRole: 'Agent' },
+    }),
+  );
+});
+
+test('Evidence fields without a message ID are rejected', async () => {
+  await createConversation();
+
+  await assertFails(
+    createEvidenceReport({ omitMessageId: true }),
   );
 });
 

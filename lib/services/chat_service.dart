@@ -331,6 +331,10 @@ class ChatService {
       final conversationRef =
           _firestore.collection('conversations').doc(requestId);
       final messageRef = _messages(requestId).doc(messageId);
+      final reporterProfileRef =
+          _firestore.collection('users').doc(reporterUid);
+      final reportedProfileRef =
+          _firestore.collection('users').doc(reportedUid);
       final markerRef =
           _firestore.collection('moderationAccess').doc(requestId);
       final reportRef =
@@ -342,9 +346,15 @@ class ChatService {
             await transaction.get(conversationRef);
         final messageSnapshot = await transaction.get(messageRef);
         final markerSnapshot = await transaction.get(markerRef);
+        final reporterProfileSnapshot =
+            await transaction.get(reporterProfileRef);
+        final reportedProfileSnapshot =
+            await transaction.get(reportedProfileRef);
 
         final conversation = conversationSnapshot.data();
         final message = messageSnapshot.data();
+        final reporterProfile = reporterProfileSnapshot.data();
+        final reportedProfile = reportedProfileSnapshot.data();
 
         if (!conversationSnapshot.exists || conversation == null) {
           throw const ChatServiceException(
@@ -390,6 +400,45 @@ class ChatService {
           );
         }
 
+        if (!reporterProfileSnapshot.exists ||
+            reporterProfile == null ||
+            !reportedProfileSnapshot.exists ||
+            reportedProfile == null) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'User profile information is unavailable.',
+          );
+        }
+
+        final reporterName = reporterProfile['username'];
+        final reporterRole = reporterProfile['role'];
+        final reportedName = reportedProfile['username'];
+        final reportedRole = reportedProfile['role'];
+        final messageText = message['text'];
+        final messageCreatedAt = message['createdAt'];
+
+        final expectedReporterRole =
+            reporterUid == agentUid ? 'Agent' : 'Liquidity Officer';
+        final expectedReportedRole =
+            reporterUid == agentUid ? 'Liquidity Officer' : 'Agent';
+
+        if (reporterProfile['uid'] != reporterUid ||
+            reportedProfile['uid'] != reportedUid ||
+            reporterName is! String ||
+            reporterName.trim().isEmpty ||
+            reporterRole != expectedReporterRole ||
+            reportedName is! String ||
+            reportedName.trim().isEmpty ||
+            reportedRole != expectedReportedRole ||
+            messageText is! String ||
+            messageText.length > 4000 ||
+            messageCreatedAt is! Timestamp) {
+          throw const ChatServiceException(
+            ChatServiceFailure.failedPrecondition,
+            'Report evidence could not be verified.',
+          );
+        }
+
         final marker = markerSnapshot.data();
         if (markerSnapshot.exists &&
             (marker == null ||
@@ -411,6 +460,12 @@ class ChatService {
           'reason': reason,
           'description': normalizedDescription,
           'messageId': messageId,
+          'reporterName': reporterName,
+          'reporterRole': reporterRole,
+          'reportedName': reportedName,
+          'reportedRole': reportedRole,
+          'messageText': messageText,
+          'messageCreatedAt': messageCreatedAt,
           'createdAt': FieldValue.serverTimestamp(),
           'status': 'pending',
         });
