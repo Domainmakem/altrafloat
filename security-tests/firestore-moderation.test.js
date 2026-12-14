@@ -144,7 +144,6 @@ async function createConversation() {
 async function createReport({
   reporterUid = AGENT_UID,
   reportedUid = LO_UID,
-  messageId,
 } = {}) {
   const db = authenticatedDb(reporterUid);
 
@@ -158,9 +157,6 @@ async function createReport({
     status: 'pending',
   };
 
-  if (messageId !== undefined) {
-    report.messageId = messageId;
-  }
 
   const marker = {
     requestId: REQUEST_ID,
@@ -216,31 +212,6 @@ test('Revoked Agent cannot create a moderation report', async () => {
   });
 
   await assertFails(createReport());
-});
-
-test('Reporter cannot attach a message sent by the reporter as evidence against the other participant', async () => {
-  await createConversation();
-
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-      doc(
-        context.firestore(),
-        'conversations',
-        REQUEST_ID,
-        'messages',
-        'wrong-sender-message',
-      ),
-      {
-        senderUid: AGENT_UID,
-        text: 'Test message',
-        createdAt: new Date(),
-      },
-    );
-  });
-
-  await assertFails(
-    createReport({ messageId: 'wrong-sender-message' }),
-  );
 });
 
 test('Admin can read conversation and messages while a report is active, but cannot send messages', async () => {

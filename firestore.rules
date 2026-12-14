@@ -6,19 +6,6 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == userId;
     }
 
-    function validReportedMessage(data) {
-      return !data.keys().hasAny(['messageId'])
-        || (
-          data.messageId is string
-          && exists(
-            /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId)
-          )
-          && get(
-            /databases/$(database)/documents/conversations/$(data.requestId)/messages/$(data.messageId)
-          ).data.senderUid == data.reportedUid
-        );
-    }
-
     function validConversationReportCore(data, reportId) {
       let requestPath =
         /databases/$(database)/documents/requests/$(data.requestId);
@@ -36,7 +23,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'requestId', 'reporterUid', 'reportedUid',
-          'reason', 'description', 'messageId',
+          'reason', 'description',
           'createdAt', 'status'
         ])
         && request.auth != null
@@ -79,8 +66,7 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() <= 2000
         && data.createdAt == request.time
-        && data.status == 'pending'
-        && validReportedMessage(data);
+        && data.status == 'pending';
     }
 
     function validReportCreate(reportId) {
