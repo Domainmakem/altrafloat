@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:altrafloat/main.dart';
+import 'package:altrafloat/screens/reset_password_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,103 @@ void main() {
 
     expect(find.text('Email Address'), findsOneWidget);
     expect(find.text('Enter your email address'), findsOneWidget);
+  });
+
+
+  testWidgets('login fields render and receive taps', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const AltrafloatApp());
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(4));
+
+    for (var i = 0; i < 4; i++) {
+      final field = fields.at(i);
+      await tester.ensureVisible(field);
+      final rect = tester.getRect(field);
+
+      expect(rect.width, greaterThan(0));
+      expect(rect.height, greaterThan(0));
+
+      await tester.tap(field);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.hasFocus, isTrue);
+    }
+  });
+
+  testWidgets('reset fields render and receive taps', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: ResetPasswordPage()),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(3));
+
+    for (var i = 0; i < 3; i++) {
+      final field = fields.at(i);
+      await tester.ensureVisible(field);
+      final rect = tester.getRect(field);
+
+      expect(rect.width, greaterThan(0));
+      expect(rect.height, greaterThan(0));
+
+      await tester.tap(field);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.hasFocus, isTrue);
+    }
+  });
+
+  testWidgets('login fields render in portrait tablet layout', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1280);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const AltrafloatApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNWidgets(4));
+    final fields = find.byType(TextField);
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      final rect = tester.getRect(fields.at(i));
+      expect(rect.width, greaterThan(0));
+      expect(rect.height, greaterThan(0));
+    }
+  });
+
+  testWidgets('reset fields render in portrait tablet layout', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1280);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      const MaterialApp(home: ResetPasswordPage()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNWidgets(3));
+    final fields = find.byType(TextField);
+    for (var i = 0; i < fields.evaluate().length; i++) {
+      final rect = tester.getRect(fields.at(i));
+      expect(rect.width, greaterThan(0));
+      expect(rect.height, greaterThan(0));
+    }
   });
 
   test('registration IDs follow the role-specific formats', () {

@@ -1,0 +1,30 @@
+name: Altrafloat Widget Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - remove-report-chat
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get source code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Run all Flutter tests
+        run: flutter test --reporter expanded
