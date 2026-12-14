@@ -218,28 +218,11 @@ test('Revoked Agent cannot create a moderation report', async () => {
   await assertFails(createReport());
 });
 
-test('Reporter cannot attach a message sent by the reporter as evidence against the other participant', async () => {
+test('Report creation rejects the removed messageId evidence field', async () => {
   await createConversation();
 
-  await testEnv.withSecurityRulesDisabled(async (context) => {
-    await setDoc(
-      doc(
-        context.firestore(),
-        'conversations',
-        REQUEST_ID,
-        'messages',
-        'wrong-sender-message',
-      ),
-      {
-        senderUid: AGENT_UID,
-        text: 'Test message',
-        createdAt: new Date(),
-      },
-    );
-  });
-
   await assertFails(
-    createReport({ messageId: 'wrong-sender-message' }),
+    createReport({ messageId: 'message-evidence-not-allowed' }),
   );
 });
 
