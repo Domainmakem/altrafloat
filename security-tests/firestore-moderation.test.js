@@ -144,6 +144,7 @@ async function createConversation() {
 async function createReport({
   reporterUid = AGENT_UID,
   reportedUid = LO_UID,
+  messageId,
 } = {}) {
   const db = authenticatedDb(reporterUid);
 
@@ -157,6 +158,9 @@ async function createReport({
     status: 'pending',
   };
 
+  if (messageId !== undefined) {
+    report.messageId = messageId;
+  }
 
   const marker = {
     requestId: REQUEST_ID,
@@ -212,6 +216,14 @@ test('Revoked Agent cannot create a moderation report', async () => {
   });
 
   await assertFails(createReport());
+});
+
+test('Report creation rejects the removed messageId evidence field', async () => {
+  await createConversation();
+
+  await assertFails(
+    createReport({ messageId: 'message-evidence-not-allowed' }),
+  );
 });
 
 test('Admin can read conversation and messages while a report is active, but cannot send messages', async () => {
