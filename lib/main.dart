@@ -14,6 +14,7 @@ import 'services/notification_service.dart';
 import 'services/chat_service.dart' as cs;
 import 'screens/legal_documents_page.dart';
 import 'screens/support_chat_page.dart';
+import 'screens/reset_password_page.dart';
 import 'firebase_options.dart';
 import 'widgets/announcements_section.dart';
 
@@ -840,39 +841,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<void> resetPassword() async {
-    final email = emailController.text.trim();
-
-    if (email.isEmpty) {
-      _showMessage('Please enter your email address first.');
-      return;
-    }
-
-    try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-
-      if (!mounted) return;
-      _showMessage('Password reset email sent to $email');
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-
-      switch (e.code) {
-        case 'invalid-email':
-          _showMessage('Please enter a valid email address.');
-          break;
-        case 'user-not-found':
-          _showMessage('No account was found for this email address.');
-          break;
-        default:
-          _showMessage(
-            'Unable to send a password reset email. Please try again.',
-          );
-      }
-    } catch (_) {
-      if (!mounted) return;
-      _showMessage('Something went wrong while sending the reset email.');
-    }
-  }
   // ============================================================
   // MESSAGE
   // ============================================================
@@ -1351,7 +1319,15 @@ class _LoginPageState extends State<LoginPage> {
 
                                 Center(
                                   child: TextButton(
-                                    onPressed: resetPassword,
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              const ResetPasswordPage(),
+                                        ),
+                                      );
+                                    },
                                     child: const Text(
                                       'Forgot Password?',
                                       style: TextStyle(
