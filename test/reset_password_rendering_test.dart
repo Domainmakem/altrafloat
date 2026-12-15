@@ -14,23 +14,42 @@ Future<void> captureAndCheckScreen(
   String filename,
   Finder fields,
 ) async {
+  print('PIXEL: locating repaint boundary');
+
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(screenshotKey),
   );
 
   for (var i = 0; i < 3; i++) {
+    print('PIXEL $i: before ensureVisible');
     await tester.ensureVisible(fields.at(i));
+    print('PIXEL $i: after ensureVisible');
+
     await tester.pump(const Duration(milliseconds: 100));
+    print('PIXEL $i: after pump');
+
+    print('PIXEL $i: entering runAsync');
 
     final capture = await tester.runAsync(() async {
+      print('PIXEL $i: inside runAsync');
+      print('PIXEL $i: before toImage');
+
       final image = await boundary.toImage(pixelRatio: 1);
+
+      print('PIXEL $i: after toImage');
+
       try {
+        print('PIXEL $i: before PNG conversion');
         final png = await image.toByteData(
           format: ui.ImageByteFormat.png,
         );
+        print('PIXEL $i: after PNG conversion');
+
+        print('PIXEL $i: before raw RGBA conversion');
         final pixels = await image.toByteData(
           format: ui.ImageByteFormat.rawRgba,
         );
+        print('PIXEL $i: after raw RGBA conversion');
 
         if (png == null || pixels == null) {
           throw StateError('Could not capture field $i.');
@@ -43,16 +62,19 @@ Future<void> captureAndCheckScreen(
           height: image.height,
         );
       } finally {
+        print('PIXEL $i: disposing image');
         image.dispose();
+        print('PIXEL $i: image disposed');
       }
     });
+
+    print('PIXEL $i: returned from runAsync');
 
     if (capture == null) {
       throw StateError('Image capture returned no result for field $i.');
     }
 
-    final png = capture.png;
-    final pixels = capture.pixels;
+    print('PIXEL $i: before file writing');
 
     final fileName = filename.replaceFirst(
       '.png',
@@ -60,7 +82,9 @@ Future<void> captureAndCheckScreen(
     );
     final file = File('build/test-screenshots/$fileName');
     await file.parent.create(recursive: true);
-    await file.writeAsBytes(png.buffer.asUint8List());
+    await file.writeAsBytes(capture.png.buffer.asUint8List());
+
+    print('PIXEL $i: after file writing');
 
     final fieldBox = tester.renderObject<RenderBox>(fields.at(i));
     final globalTopLeft = fieldBox.localToGlobal(Offset.zero);
@@ -71,12 +95,17 @@ Future<void> captureAndCheckScreen(
     final right = (localTopLeft.dx + fieldBox.size.width).ceil();
     final bottom = (localTopLeft.dy + fieldBox.size.height).ceil();
 
+    print('PIXEL $i: before bounds checks');
+
     expect(left, greaterThanOrEqualTo(0));
     expect(top, greaterThanOrEqualTo(0));
     expect(right, lessThanOrEqualTo(capture.width));
     expect(bottom, lessThanOrEqualTo(capture.height));
 
-    final bytes = pixels.buffer.asUint8List();
+    print('PIXEL $i: after bounds checks');
+    print('PIXEL $i: before pixel scan');
+
+    final bytes = capture.pixels.buffer.asUint8List();
     var darkPixels = 0;
     var lightPixels = 0;
 
@@ -96,7 +125,7 @@ Future<void> captureAndCheckScreen(
       }
     }
 
-    print('FIELD $i screenshot: ' + file.path);
+    print('PIXEL $i: after pixel scan');
     print('FIELD $i dark pixels: $darkPixels');
     print('FIELD $i light pixels: $lightPixels');
 
@@ -105,6 +134,7 @@ Future<void> captureAndCheckScreen(
     expect(darkPixels, greaterThan(3),
         reason: 'Field $i text or icon was not visibly painted.');
 
+    print('PIXEL $i: checks completed');
   }
 }
 
