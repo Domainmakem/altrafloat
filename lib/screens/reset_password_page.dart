@@ -2,7 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  final bool diagnosticWhiteFills;
+
+  const ResetPasswordPage({
+    super.key,
+    this.diagnosticWhiteFills = false,
+  });
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -116,7 +121,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       labelText: label,
       prefixIcon: Icon(icon, color: Colors.black),
       filled: true,
-      fillColor: Colors.grey.shade100,
+      fillColor: widget.diagnosticWhiteFills ? Colors.white : Colors.grey.shade100,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
@@ -203,7 +208,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: widget.diagnosticWhiteFills ? Colors.white : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(

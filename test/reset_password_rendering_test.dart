@@ -189,6 +189,7 @@ Future<void> checkTabletLayout(
   required Size size,
   required String screenshot,
   bool useProductionTheme = false,
+  bool whiteSurfaceVariant = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -209,7 +210,7 @@ Future<void> checkTabletLayout(
                 ),
               )
             : null,
-        home: const ResetPasswordPage(),
+        home: ResetPasswordPage(diagnosticWhiteFills: whiteSurfaceVariant),
       ),
     ),
   );
@@ -301,6 +302,25 @@ void main() {
       size: const Size(1536, 922),
       screenshot: 'reset-password-production-landscape.png',
       useProductionTheme: true,
+    );
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+
+  testWidgets('white-surface portrait comparison', (tester) async {
+    await checkTabletLayout(
+      tester,
+      size: const Size(922, 1536),
+      screenshot: 'reset-password-white-portrait.png',
+      whiteSurfaceVariant: true,
+    );
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('white-surface landscape comparison', (tester) async {
+    await checkTabletLayout(
+      tester,
+      size: const Size(1536, 922),
+      screenshot: 'reset-password-white-landscape.png',
+      whiteSurfaceVariant: true,
     );
   }, timeout: const Timeout(Duration(seconds: 30)));
 
