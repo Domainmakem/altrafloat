@@ -86,6 +86,52 @@ Future<void> captureAndCheckScreen(
   }
 }
 
+Future<void> captureFullPageScreenshot(
+  WidgetTester tester,
+  String filename,
+) async {
+  print('CAPTURE 1: locating repaint boundary');
+
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(screenshotKey),
+  );
+
+  expect(boundary.debugNeedsPaint, isFalse);
+
+  print('CAPTURE 2: starting image capture');
+
+  final pngBytes = await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 1);
+    try {
+      final data = await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      if (data == null) {
+        throw StateError('PNG conversion returned null.');
+      }
+      return data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+    } finally {
+      image.dispose();
+    }
+  });
+
+  print('CAPTURE 3: image capture completed');
+
+  if (pngBytes == null || pngBytes.isEmpty) {
+    throw StateError('Screenshot capture returned no image bytes.');
+  }
+
+  final file = File('build/test-screenshots/$filename');
+  file.parent.createSync(recursive: true);
+  file.writeAsBytesSync(pngBytes);
+
+  print('CAPTURE 4: saved ' + file.path +
+      ' (' + pngBytes.length.toString() + ' bytes)');
+}
+
 Future<void> checkTabletLayout(
   WidgetTester tester, {
   required Size size,
@@ -111,7 +157,7 @@ Future<void> checkTabletLayout(
   print('STAGE 3: fields found');
   expect(fields, findsNWidgets(3));
 
-  print('STAGE: widget rendered and fields found');
+  await captureFullPageScreenshot(tester, screenshot);
 
   for (var i = 0; i < 3; i++) {
     final field = fields.at(i);
