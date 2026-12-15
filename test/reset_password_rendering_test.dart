@@ -81,8 +81,8 @@ Future<void> captureAndCheckScreen(
       '-field-$i.png',
     );
     final file = File('build/test-screenshots/$fileName');
-    await file.parent.create(recursive: true);
-    await file.writeAsBytes(capture.png.buffer.asUint8List());
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(capture.png.buffer.asUint8List());
 
     print('PIXEL $i: after file writing');
 
