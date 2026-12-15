@@ -22,14 +22,37 @@ Future<void> captureAndCheckScreen(
     await tester.ensureVisible(fields.at(i));
     await tester.pump(const Duration(milliseconds: 100));
 
-    final image = await boundary.toImage(pixelRatio: 1);
-    final png = await image.toByteData(format: ui.ImageByteFormat.png);
-    final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final capture = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 1);
+      try {
+        final png = await image.toByteData(
+          format: ui.ImageByteFormat.png,
+        );
+        final pixels = await image.toByteData(
+          format: ui.ImageByteFormat.rawRgba,
+        );
 
-    if (png == null || pixels == null) {
-      image.dispose();
-      throw StateError('Could not capture field $i.');
+        if (png == null || pixels == null) {
+          throw StateError('Could not capture field $i.');
+        }
+
+        return (
+          png: png,
+          pixels: pixels,
+          width: image.width,
+          height: image.height,
+        );
+      } finally {
+        image.dispose();
+      }
+    });
+
+    if (capture == null) {
+      throw StateError('Image capture returned no result for field $i.');
     }
+
+    final png = capture.png;
+    final pixels = capture.pixels;
 
     final fileName = filename.replaceFirst(
       '.png',
@@ -50,8 +73,8 @@ Future<void> captureAndCheckScreen(
 
     expect(left, greaterThanOrEqualTo(0));
     expect(top, greaterThanOrEqualTo(0));
-    expect(right, lessThanOrEqualTo(image.width));
-    expect(bottom, lessThanOrEqualTo(image.height));
+    expect(right, lessThanOrEqualTo(capture.width));
+    expect(bottom, lessThanOrEqualTo(capture.height));
 
     final bytes = pixels.buffer.asUint8List();
     var darkPixels = 0;
@@ -59,7 +82,7 @@ Future<void> captureAndCheckScreen(
 
     for (var y = top; y < bottom; y += 2) {
       for (var x = left; x < right; x += 2) {
-        final offset = (y * image.width + x) * 4;
+        final offset = (y * capture.width + x) * 4;
         final red = bytes[offset];
         final green = bytes[offset + 1];
         final blue = bytes[offset + 2];
@@ -171,6 +194,7 @@ Future<void> checkTabletLayout(
   expect(fields, findsNWidgets(3));
 
   await captureFullPageScreenshot(tester, screenshot);
+  await captureAndCheckScreen(tester, screenshot, fields);
 
   for (var i = 0; i < 3; i++) {
     final field = fields.at(i);
