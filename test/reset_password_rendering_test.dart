@@ -136,6 +136,7 @@ Future<void> checkTabletLayout(
   WidgetTester tester, {
   required Size size,
   required String screenshot,
+  bool useProductionTheme = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -145,7 +146,19 @@ Future<void> checkTabletLayout(
   await tester.pumpWidget(
     RepaintBoundary(
       key: screenshotKey,
-      child: const MaterialApp(home: ResetPasswordPage()),
+      child: MaterialApp(
+        theme: useProductionTheme
+            ? ThemeData(
+                useMaterial3: true,
+                fontFamily: 'Arial',
+                scaffoldBackgroundColor: const Color(0xFFF4FAFF),
+                colorScheme: ColorScheme.fromSeed(
+                  seedColor: const Color(0xFF0878E8),
+                ),
+              )
+            : null,
+        home: const ResetPasswordPage(),
+      ),
     ),
   );
   await tester.pump(const Duration(milliseconds: 100));
@@ -219,4 +232,23 @@ void main() {
       screenshot: 'reset-password-landscape.png',
     );
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('production theme portrait rendering diagnostic', (tester) async {
+    await checkTabletLayout(
+      tester,
+      size: const Size(922, 1536),
+      screenshot: 'reset-password-production-portrait.png',
+      useProductionTheme: true,
+    );
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  testWidgets('production theme landscape rendering diagnostic', (tester) async {
+    await checkTabletLayout(
+      tester,
+      size: const Size(1536, 922),
+      screenshot: 'reset-password-production-landscape.png',
+      useProductionTheme: true,
+    );
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
 }
