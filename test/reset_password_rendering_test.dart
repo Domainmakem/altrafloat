@@ -1,0 +1,165 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:altrafloat/screens/reset_password_page.dart';
+
+const screenshotKey = ValueKey('reset-page-screenshot');
+
+Future<void> captureAndCheckScreen(
+  WidgetTester tester,
+  String filename,
+  Finder fields,
+) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(screenshotKey),
+  );
+
+  for (var i = 0; i < 3; i++) {
+    await tester.ensureVisible(fields.at(i));
+    await tester.pumpAndSettle();
+
+    final image = await boundary.toImage(pixelRatio: 1);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    final pixels = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+
+    if (png == null || pixels == null) {
+      image.dispose();
+      throw StateError('Could not capture field $i.');
+    }
+
+    final fileName = filename.replaceFirst(
+      '.png',
+      '-field-$i.png',
+    );
+    final file = File('build/test-screenshots/$fileName');
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(png.buffer.asUint8List());
+
+    final fieldBox = tester.renderObject<RenderBox>(fields.at(i));
+    final globalTopLeft = fieldBox.localToGlobal(Offset.zero);
+    final localTopLeft = boundary.globalToLocal(globalTopLeft);
+
+    final left = localTopLeft.dx.floor();
+    final top = localTopLeft.dy.floor();
+    final right = (localTopLeft.dx + fieldBox.size.width).ceil();
+    final bottom = (localTopLeft.dy + fieldBox.size.height).ceil();
+
+    expect(left, greaterThanOrEqualTo(0));
+    expect(top, greaterThanOrEqualTo(0));
+    expect(right, lessThanOrEqualTo(image.width));
+    expect(bottom, lessThanOrEqualTo(image.height));
+
+    final bytes = pixels.buffer.asUint8List();
+    var darkPixels = 0;
+    var lightPixels = 0;
+
+    for (var y = top; y < bottom; y += 2) {
+      for (var x = left; x < right; x += 2) {
+        final offset = (y * image.width + x) * 4;
+        final red = bytes[offset];
+        final green = bytes[offset + 1];
+        final blue = bytes[offset + 2];
+
+        if (red < 100 && green < 100 && blue < 100) {
+          darkPixels++;
+        }
+        if (red > 220 && green > 220 && blue > 220) {
+          lightPixels++;
+        }
+      }
+    }
+
+    print('FIELD $i screenshot: ' + file.path);
+    print('FIELD $i dark pixels: $darkPixels');
+    print('FIELD $i light pixels: $lightPixels');
+
+    expect(lightPixels, greaterThan(50),
+        reason: 'Field $i background was not visibly painted.');
+    expect(darkPixels, greaterThan(3),
+        reason: 'Field $i text or icon was not visibly painted.');
+
+    image.dispose();
+  }
+}
+
+Future<void> checkTabletLayout(
+  WidgetTester tester, {
+  required Size size,
+  required String screenshot,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: screenshotKey,
+      child: const MaterialApp(home: ResetPasswordPage()),
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  expect(tester.takeException(), isNull);
+
+  final fields = find.byType(TextField);
+  expect(fields, findsNWidgets(3));
+
+  await captureAndCheckScreen(tester, screenshot, fields);
+
+  for (var i = 0; i < 3; i++) {
+    final field = fields.at(i);
+    await tester.ensureVisible(field);
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(field);
+    final widget = tester.widget<TextField>(field);
+
+    print('FIELD $i bounds: $rect');
+
+    expect(rect.width, greaterThan(0));
+    expect(rect.height, greaterThan(0));
+    expect(rect.left, greaterThanOrEqualTo(0));
+    expect(rect.right, lessThanOrEqualTo(size.width));
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(size.height));
+
+    expect(widget.decoration.filled, isTrue);
+    expect(widget.decoration.fillColor, isNotNull);
+    expect(field.hitTestable(), findsOneWidget);
+
+    await tester.tap(field);
+    await tester.pump();
+
+    expect(FocusManager.instance.primaryFocus?.hasFocus, isTrue);
+
+    await tester.enterText(field, 'render-check-$i');
+    await tester.pump();
+
+    expect(widget.controller!.text, 'render-check-$i');
+    expect(tester.takeException(), isNull);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('portrait tablet rendering diagnostic', (tester) async {
+    await checkTabletLayout(
+      tester,
+      size: const Size(922, 1536),
+      screenshot: 'reset-password-portrait.png',
+    );
+  });
+
+  testWidgets('landscape tablet rendering diagnostic', (tester) async {
+    await checkTabletLayout(
+      tester,
+      size: const Size(1536, 922),
+      screenshot: 'reset-password-landscape.png',
+    );
+  });
+}
