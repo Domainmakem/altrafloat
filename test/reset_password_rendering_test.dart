@@ -127,8 +127,10 @@ Future<void> checkTabletLayout(
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(size.height));
 
-    expect(widget.decoration.filled, isTrue);
-    expect(widget.decoration.fillColor, isNotNull);
+    final decoration = widget.decoration;
+    expect(decoration, isNotNull);
+    expect(decoration!.filled, isTrue);
+    expect(decoration.fillColor, isNotNull);
     expect(field.hitTestable(), findsOneWidget);
 
     await tester.tap(field);
