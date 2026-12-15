@@ -105,7 +105,6 @@ Future<void> captureAndCheckScreen(
     expect(darkPixels, greaterThan(3),
         reason: 'Field $i text or icon was not visibly painted.');
 
-    image.dispose();
   }
 }
 
