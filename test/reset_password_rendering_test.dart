@@ -20,7 +20,7 @@ Future<void> captureAndCheckScreen(
 
   for (var i = 0; i < 3; i++) {
     await tester.ensureVisible(fields.at(i));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
 
     final image = await boundary.toImage(pixelRatio: 1);
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
@@ -101,7 +101,7 @@ Future<void> checkTabletLayout(
       child: const MaterialApp(home: ResetPasswordPage()),
     ),
   );
-  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 100));
 
   expect(tester.takeException(), isNull);
 
@@ -113,7 +113,7 @@ Future<void> checkTabletLayout(
   for (var i = 0; i < 3; i++) {
     final field = fields.at(i);
     await tester.ensureVisible(field);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 100));
 
     final rect = tester.getRect(field);
     final widget = tester.widget<TextField>(field);
