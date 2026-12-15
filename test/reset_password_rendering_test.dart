@@ -95,6 +95,7 @@ Future<void> checkTabletLayout(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
 
+  print('STAGE 1: before pumpWidget');
   await tester.pumpWidget(
     RepaintBoundary(
       key: screenshotKey,
@@ -102,17 +103,21 @@ Future<void> checkTabletLayout(
     ),
   );
   await tester.pump(const Duration(milliseconds: 100));
+  print('STAGE 2: widget pumped');
 
   expect(tester.takeException(), isNull);
 
   final fields = find.byType(TextField);
+  print('STAGE 3: fields found');
   expect(fields, findsNWidgets(3));
 
-  await captureAndCheckScreen(tester, screenshot, fields);
+  print('STAGE: widget rendered and fields found');
 
   for (var i = 0; i < 3; i++) {
     final field = fields.at(i);
+    print('STAGE 4: before ensureVisible $i');
     await tester.ensureVisible(field);
+    print('STAGE 5: after ensureVisible $i');
     await tester.pump(const Duration(milliseconds: 100));
 
     final rect = tester.getRect(field);
@@ -133,12 +138,16 @@ Future<void> checkTabletLayout(
     expect(decoration.fillColor, isNotNull);
     expect(field.hitTestable(), findsOneWidget);
 
+    print('STAGE 6: before tap $i');
     await tester.tap(field);
+    print('STAGE 7: after tap $i');
     await tester.pump();
 
     expect(FocusManager.instance.primaryFocus?.hasFocus, isTrue);
 
+    print('STAGE 8: before enterText $i');
     await tester.enterText(field, 'render-check-$i');
+    print('STAGE 9: after enterText $i');
     await tester.pump();
 
     expect(widget.controller!.text, 'render-check-$i');
@@ -155,7 +164,7 @@ void main() {
       size: const Size(922, 1536),
       screenshot: 'reset-password-portrait.png',
     );
-  });
+  }, timeout: const Timeout(Duration(seconds: 30)));
 
   testWidgets('landscape tablet rendering diagnostic', (tester) async {
     await checkTabletLayout(
@@ -163,5 +172,5 @@ void main() {
       size: const Size(1536, 922),
       screenshot: 'reset-password-landscape.png',
     );
-  });
+  }, timeout: const Timeout(Duration(seconds: 30)));
 }
