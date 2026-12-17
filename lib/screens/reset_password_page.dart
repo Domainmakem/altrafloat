@@ -166,7 +166,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               ),
               const SizedBox(height: 10),
               const Text(
-                'Enter your account details below. We will request a secure password reset link for your email address.',
+                'Enter your account details below. A secure password reset link will be sent to your email account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.black54,
@@ -212,7 +212,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Text(
-                  'Important: Firebase uses your email address to send the reset link. Your username and User ID are collected for reference only; this reset process does not independently verify them.',
+                  'Important: Please provide the username, email address and User ID (Agent ID / LO ID) linked to your AltraFloat account. These details are collected as part of your account recovery request. Your secure password reset link will be sent to the email address you provide.',
                   style: TextStyle(
                     color: Colors.black87,
                     fontSize: 13,
