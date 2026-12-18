@@ -89,6 +89,10 @@ class ProfileNotAuthorizedException implements Exception {}
 
 class ProfileAwaitingAuthorizationException implements Exception {}
 
+class ProfileSecurityLockedException implements Exception {}
+
+class ProfileSecurityVerificationException implements Exception {}
+
 String _timeBasedGreeting() {
   final hour = DateTime.now().hour;
   if (hour < 12) return 'Good morning,';
@@ -105,6 +109,40 @@ class AppStorage {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return null;
     return FirebaseFirestore.instance.collection('users').doc(user.uid);
+  }
+
+  static Stream<bool> watchAccountSecurityStatus(String uid) {
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .snapshots()
+        .map((snapshot) {
+          if (!snapshot.exists) return false;
+          final status = snapshot.data()?['accountSecurityStatus'];
+          return status == null || status == 'active';
+        });
+  }
+
+  static Future<void> verifyAccountSecurityStatus() async {
+    final profileRef = _currentProfileRef;
+    if (profileRef == null) {
+      throw ProfileSecurityVerificationException();
+    }
+
+    final snapshot = await profileRef.get(
+      const GetOptions(source: Source.server),
+    );
+    if (!snapshot.exists) {
+      throw ProfileSecurityVerificationException();
+    }
+
+    final status = snapshot.data()?['accountSecurityStatus'];
+    if (status == 'locked') {
+      throw ProfileSecurityLockedException();
+    }
+    if (status != null && status != 'active') {
+      throw ProfileSecurityVerificationException();
+    }
   }
 
   static String _currentTime() {
@@ -209,6 +247,15 @@ class AppStorage {
         !matchesProfile(data, uid: profileRef.id, role: role, id: id)) {
       return null;
     }
+
+    final securityStatus = data?['accountSecurityStatus'];
+    if (securityStatus == 'locked') {
+      throw ProfileSecurityLockedException();
+    }
+    if (securityStatus != null && securityStatus != 'active') {
+      throw ProfileSecurityVerificationException();
+    }
+
     if (data?['authorized'] != true) {
       if (distinguishPendingAuthorization) {
         throw ProfileAwaitingAuthorizationException();
@@ -782,6 +829,20 @@ class _LoginPageState extends State<LoginPage> {
 
       _showMessage(
         'The account profile could not be found or does not match the selected role and ID.',
+      );
+    } on ProfileSecurityLockedException {
+      await FirebaseAuth.instance.signOut();
+      if (!mounted) return;
+
+      _showMessage(
+        'This account has been locked by an administrator. Contact AltraFloat support for assistance.',
+      );
+    } on ProfileSecurityVerificationException {
+      await FirebaseAuth.instance.signOut();
+      if (!mounted) return;
+
+      _showMessage(
+        'We could not securely verify your account status. Please reconnect and try again.',
       );
     } on FirebaseAuthException catch (e) {
       await FirebaseAuth.instance.signOut();
@@ -1634,6 +1695,7 @@ class _AgentDashboardState extends State<AgentDashboard> with WidgetsBindingObse
   List<Map<String, dynamic>> availableOfficers = [];
   StreamSubscription<List<Map<String, dynamic>>>? _requestsSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? _officersSubscription;
+  StreamSubscription<bool>? _securitySubscription;
 
   @override
   void initState() {
@@ -1670,6 +1732,24 @@ class _AgentDashboardState extends State<AgentDashboard> with WidgetsBindingObse
       await _officersSubscription?.cancel();
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) return;
+
+      await _securitySubscription?.cancel();
+      _securitySubscription =
+          AppStorage.watchAccountSecurityStatus(uid).listen(
+        (allowed) {
+          if (!allowed) {
+            unawaited(_exitForAccountSecurity(
+              'This account has been locked or its status is invalid. Contact AltraFloat support.',
+            ));
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          unawaited(_exitForAccountSecurity(
+            'Account security could not be verified. You have been signed out.',
+          ));
+        },
+      );
+
       _requestsSubscription = AppStorage.watchAgentRequests(uid).listen(
         (savedRequests) {
           if (!mounted) return;
@@ -1704,6 +1784,24 @@ class _AgentDashboardState extends State<AgentDashboard> with WidgetsBindingObse
           _showDashboardDataError('Could not load available LOs.');
         },
       );
+    } on ProfileSecurityLockedException {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+      if (!mounted) return;
+      setState(() {
+        _checkingAuthorization = false;
+        _authorizationVerificationFailed = true;
+      });
+    } on ProfileSecurityVerificationException {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+      if (!mounted) return;
+      setState(() {
+        _checkingAuthorization = false;
+        _authorizationVerificationFailed = true;
+      });
     } on FirebaseException {
       if (Firebase.apps.isNotEmpty &&
           FirebaseAuth.instance.currentUser != null) {
@@ -1739,12 +1837,51 @@ class _AgentDashboardState extends State<AgentDashboard> with WidgetsBindingObse
     }
   }
 
+  Future<void> _exitForAccountSecurity(String message) async {
+    if (!mounted || _isLoggingOut) return;
+    setState(() => _isLoggingOut = true);
+
+    await _requestsSubscription?.cancel();
+    await _officersSubscription?.cancel();
+    await _securitySubscription?.cancel();
+    await _markAgentOffline();
+
+    if (FirebaseAuth.instance.currentUser != null) {
+      await FirebaseAuth.instance.signOut();
+    }
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _verifyAccountSecurityOnResume() async {
+    try {
+      await AppStorage.verifyAccountSecurityStatus();
+      if (!mounted || _isLoggingOut) return;
+      await _markAgentOnline();
+    } on ProfileSecurityLockedException {
+      await _exitForAccountSecurity(
+        'This account has been locked by an administrator. Contact AltraFloat support.',
+      );
+    } catch (_) {
+      await _exitForAccountSecurity(
+        'Account security could not be verified. You have been signed out.',
+      );
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_isAuthorized || _isLoggingOut) return;
 
     if (state == AppLifecycleState.resumed) {
-      unawaited(_markAgentOnline());
+      unawaited(_verifyAccountSecurityOnResume());
     } else if (state == AppLifecycleState.inactive ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.detached) {
@@ -1767,6 +1904,7 @@ class _AgentDashboardState extends State<AgentDashboard> with WidgetsBindingObse
     _presenceService.dispose();
     _requestsSubscription?.cancel();
     _officersSubscription?.cancel();
+    _securitySubscription?.cancel();
     super.dispose();
   }
 
@@ -2963,7 +3101,9 @@ class LiquidityOfficerDashboard extends StatefulWidget {
       _LiquidityOfficerDashboardState();
 }
 
-class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
+class _LiquidityOfficerDashboardState
+    extends State<LiquidityOfficerDashboard>
+    with WidgetsBindingObserver {
   int selectedIndex = 0;
   bool online = false;
   bool _checkingAuthorization = true;
@@ -2982,10 +3122,12 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
   List<Map<String, dynamic>> requests = [];
   StreamSubscription<List<Map<String, dynamic>>>? _requestsSubscription;
   StreamSubscription<bool>? _availabilitySubscription;
+  StreamSubscription<bool>? _securitySubscription;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadDashboardState();
   }
 
@@ -3016,6 +3158,24 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
       await _availabilitySubscription?.cancel();
       final uid = FirebaseAuth.instance.currentUser?.uid;
       if (uid == null) return;
+
+      await _securitySubscription?.cancel();
+      _securitySubscription =
+          AppStorage.watchAccountSecurityStatus(uid).listen(
+        (allowed) {
+          if (!allowed) {
+            unawaited(_exitForAccountSecurity(
+              'This account has been locked or its status is invalid. Contact AltraFloat support.',
+            ));
+          }
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          unawaited(_exitForAccountSecurity(
+            'Account security could not be verified. You have been signed out.',
+          ));
+        },
+      );
+
       _requestsSubscription = AppStorage.watchLORequests(uid).listen(
         (savedRequests) {
           if (!mounted) return;
@@ -3040,6 +3200,24 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
           _showDashboardDataError('Could not load your availability status.');
         },
       );
+    } on ProfileSecurityLockedException {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+      if (!mounted) return;
+      setState(() {
+        _checkingAuthorization = false;
+        _authorizationVerificationFailed = true;
+      });
+    } on ProfileSecurityVerificationException {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+      if (!mounted) return;
+      setState(() {
+        _checkingAuthorization = false;
+        _authorizationVerificationFailed = true;
+      });
     } on FirebaseException {
       if (Firebase.apps.isNotEmpty &&
           FirebaseAuth.instance.currentUser != null) {
@@ -3061,10 +3239,57 @@ class _LiquidityOfficerDashboardState extends State<LiquidityOfficerDashboard> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _exitForAccountSecurity(String message) async {
+    if (!mounted || _isLoggingOut) return;
+    setState(() => _isLoggingOut = true);
+
+    await _requestsSubscription?.cancel();
+    await _availabilitySubscription?.cancel();
+    await _securitySubscription?.cancel();
+
+    if (FirebaseAuth.instance.currentUser != null) {
+      await FirebaseAuth.instance.signOut();
+    }
+    if (!mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _verifyAccountSecurityOnResume() async {
+    try {
+      await AppStorage.verifyAccountSecurityStatus();
+      if (!mounted || _isLoggingOut) return;
+    } on ProfileSecurityLockedException {
+      await _exitForAccountSecurity(
+        'This account has been locked by an administrator. Contact AltraFloat support.',
+      );
+    } catch (_) {
+      await _exitForAccountSecurity(
+        'Account security could not be verified. You have been signed out.',
+      );
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_isAuthorized || _isLoggingOut) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_verifyAccountSecurityOnResume());
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _requestsSubscription?.cancel();
     _availabilitySubscription?.cancel();
+    _securitySubscription?.cancel();
     super.dispose();
   }
 

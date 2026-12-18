@@ -310,10 +310,19 @@ service cloud.firestore {
         && hasValidRegistration(userId, role, profile.id);
     }
 
+    function accountSecurityAllows(userId) {
+      let profilePath = /databases/$(database)/documents/users/$(userId);
+      let profile = get(profilePath).data;
+
+      return !profile.keys().hasAny(['accountSecurityStatus'])
+        || profile.accountSecurityStatus == 'active';
+    }
+
     function isAuthorizedUser(userId, role) {
       let profilePath = /databases/$(database)/documents/users/$(userId);
 
       return exists(profilePath)
+        && accountSecurityAllows(userId)
         && isValidAuthorizedProfile(
           userId,
           role,
@@ -796,7 +805,7 @@ service cloud.firestore {
         ])
         && request.resource.data.keys().hasOnly([
           'uid', 'username', 'email', 'role', 'id', 'category',
-          'authorized', 'updatedAt'
+          'authorized', 'updatedAt', 'accountSecurityStatus'
         ])
         && request.resource.data.uid == userId
         && request.resource.data.username is string
@@ -809,6 +818,8 @@ service cloud.firestore {
         )
         && request.resource.data.category is string
         && request.resource.data.authorized is bool
+        && (!request.resource.data.keys().hasAny(['accountSecurityStatus'])
+          || request.resource.data.accountSecurityStatus in ['active', 'locked'])
         && hasRegistrationIdClaim(userId, request.resource.data.id);
     }
 
@@ -943,7 +954,8 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isOwner(userId)
         && validUserProfile(userId)
-        && request.resource.data.authorized == false;
+        && request.resource.data.authorized == false
+        && !request.resource.data.keys().hasAny(['accountSecurityStatus']);
       allow update: if (
           isAdmin()
           && resource.data.role in ['Agent', 'Liquidity Officer']
@@ -953,10 +965,20 @@ service cloud.firestore {
               .hasAny(['authorized'])
           && request.resource.data.authorized is bool
         ) || (
+          isAdmin()
+          && resource.data.role in ['Agent', 'Liquidity Officer']
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['accountSecurityStatus'])
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['accountSecurityStatus'])
+          && request.resource.data.accountSecurityStatus in ['active', 'locked']
+        ) || (
           isOwner(userId)
           && validUserProfile(userId)
           && request.resource.data.role == resource.data.role
           && request.resource.data.id == resource.data.id
+          && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['accountSecurityStatus'])
           && (
             (!resource.data.keys().hasAny(['authorized'])
               && request.resource.data.authorized == false)
@@ -987,23 +1009,52 @@ service cloud.firestore {
       allow get: if (isOwner(userId)
           && isAuthorizedUser(userId, 'Liquidity Officer'))
         || (isAuthorizedForRole('Agent')
-          && availableLOProjection(resource.data));
+          && availableLOProjection(resource.data))
+        || (isAdmin()
+          && exists(
+            /databases/$(database)/documents/users/$(userId)
+          )
+          && get(
+            /databases/$(database)/documents/users/$(userId)
+          ).data.role == 'Liquidity Officer');
       allow list: if isAuthorizedForRole('Agent')
         && availableLOProjection(resource.data);
       allow create: if isOwner(userId)
         && isAuthorizedUser(userId, 'Liquidity Officer')
         && validLOAvailability(userId, request.resource.data)
         && request.resource.data.available == false;
-      allow update: if isOwner(userId)
-        && validLOAvailability(userId, request.resource.data)
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.role == resource.data.role
-        && request.resource.data.id == resource.data.id
-        && request.resource.data.idValid == resource.data.idValid
-        && request.resource.data.authorized == resource.data.authorized
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['name', 'available', 'updatedAt']);
+      allow update: if (
+          isOwner(userId)
+          && isAuthorizedUser(userId, 'Liquidity Officer')
+          && validLOAvailability(userId, request.resource.data)
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.id == resource.data.id
+          && request.resource.data.idValid == resource.data.idValid
+          && request.resource.data.authorized == resource.data.authorized
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['name', 'available', 'updatedAt'])
+        ) || (
+          isAdmin()
+          && resource.data.uid == userId
+          && resource.data.role == 'Liquidity Officer'
+          && existsAfter(
+            /databases/$(database)/documents/users/$(userId)
+          )
+          && getAfter(
+            /databases/$(database)/documents/users/$(userId)
+          ).data.role == 'Liquidity Officer'
+          && getAfter(
+            /databases/$(database)/documents/users/$(userId)
+          ).data.accountSecurityStatus == 'locked'
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasOnly(['available', 'updatedAt'])
+          && request.resource.data.diff(resource.data)
+            .affectedKeys().hasAny(['available'])
+          && request.resource.data.available == false
+          && request.resource.data.updatedAt is timestamp
+        );
       allow delete: if false;
     }
 
@@ -1190,6 +1241,42 @@ service cloud.firestore {
         && request.resource.data.acceptedAt == request.time;
 
       allow delete: if false;
+    }
+
+    // Admin-managed account security status.
+    match /accountSecurity/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin()
+        && request.resource.data.uid == userId
+        && request.resource.data.role in ['Agent', 'Liquidity Officer']
+        && request.resource.data.status in ['active', 'locked'];
+
+      allow delete: if false;
+    }
+
+    // Immutable account security audit history.
+    match /accountSecurityAudit/{eventId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.uid is string
+        && request.resource.data.role in ['Agent', 'Liquidity Officer']
+        && request.resource.data.action in [
+          'account_locked', 'account_unlocked'
+        ];
+      allow update, delete: if false;
+    }
+
+    // Admin-only security notifications.
+    match /accountSecurityNotifications/{notificationId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.uid is string
+        && request.resource.data.eventType in [
+          'account_locked', 'account_unlocked'
+        ];
+      allow update, delete: if false;
     }
 
     // AI Manager-only data; does not grant access to other collections.
